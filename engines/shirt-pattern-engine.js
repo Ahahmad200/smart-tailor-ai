@@ -16,11 +16,20 @@ const ShirtPatternEngine = {
     const unit = measurements.unit || "in";
 
     const required = [
-      "chest",
-      "shoulder",
-      "neck",
-      "shirtLength"
-    ];
+  "chest",
+  "shoulder",
+  "neck",
+  "shirtLength"
+];
+
+if (measurements.chest <= 0 ||
+    measurements.shoulder <= 0 ||
+    measurements.neck <= 0 ||
+    measurements.shirtLength <= 0) {
+
+  throw new Error("Please provide valid measurements.");
+
+}
 
     for (const field of required) {
       if (
