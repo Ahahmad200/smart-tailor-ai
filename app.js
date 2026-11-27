@@ -1,6 +1,27 @@
 
 document.addEventListener("DOMContentLoaded", () => {
+  
+  const methodSelector = document.getElementById("measurementMethod");
 
+  const bodySection = document.getElementById("bodyMeasurements");
+
+  const blockSection = document.getElementById("blockMeasurements");
+
+  methodSelector.addEventListener("change", () => {
+
+    if (methodSelector.value === "body") {
+
+      bodySection.hidden = false;
+      blockSection.hidden = true;
+
+    } else {
+
+      bodySection.hidden = true;
+      blockSection.hidden = false;
+
+    }
+
+  });
   const button = document.getElementById("generateButton");
   const status = document.getElementById("status");
 
