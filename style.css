@@ -101,3 +101,65 @@ footer {
     font-size: 22px;
   }
 }
+/* Measurement Form */
+
+.measurement-section {
+  background: white;
+  padding: 30px;
+  margin-top: 30px;
+  border-radius: 12px;
+  box-shadow: 0 5px 25px rgba(0,0,0,0.05);
+}
+
+.measurement-section h2 {
+  color: #111827;
+  margin-bottom: 20px;
+}
+
+.measurement-section h3 {
+  margin: 25px 0 15px;
+  color: #d6a441;
+}
+
+.measurement-section label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+.measurement-section select,
+.measurement-section input {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  background: white;
+}
+
+.measurement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+#generateButton {
+  width: 100%;
+  margin-top: 15px;
+}
+
+#status {
+  margin-top: 15px;
+  color: #374151;
+}
+
+@media(max-width: 600px) {
+  .measurement-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .measurement-section {
+    padding: 20px;
+  }
+}
