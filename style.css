@@ -163,3 +163,41 @@ footer {
     padding: 20px;
   }
 }
+/* Pattern Result Workspace */
+
+.pattern-result {
+  background: white;
+  padding: 25px;
+  margin-top: 30px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pattern-result h2 {
+  margin-bottom: 20px;
+  color: #111827;
+}
+
+#patternDimensions {
+  background: #f4f5f7;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+#patternDimensions p {
+  margin: 7px 0;
+}
+
+#patternCanvas {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid #ddd;
+  padding: 10px;
+}
+
+#patternCanvas svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
