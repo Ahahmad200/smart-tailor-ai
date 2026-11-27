@@ -4,32 +4,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>SMART TAILOR AI</title>
-  <meta name="description" content="Intelligent garment pattern drafting and digital tailoring platform.">
+
+  <meta name="description" content="Intelligent garment pattern drafting system">
+
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 
 <body>
 
-  <header>
-    <h1>SMART TAILOR AI</h1>
-    <p>Intelligent Digital Tailoring & Pattern Drafting</p>
-  </header>
+<header>
+  <h1>SMART TAILOR AI</h1>
+  <p>Intelligent Digital Tailoring & Pattern Drafting</p>
+</header>
 
-  <main>
-    <section class="welcome">
-      <h2>Welcome to Your Digital Tailoring Studio</h2>
-      <p>Transform body measurements into garment patterns.</p>
-      <button onclick="alert('Your tailoring studio is coming soon!')">
-        Start Drafting
-      </button>
-    </section>
-  </main>
+<main>
 
-  <footer>
-    <p>SMART TAILOR AI &copy; 2026</p>
-  </footer>
+  <section class="welcome">
+    <h2>Your Digital Tailoring Studio</h2>
+    <p>Enter body measurements to begin creating garment patterns.</p>
+  </section>
+
+  <section class="measurement-section">
+
+    <h2>Garment Pattern Generator</h2>
+
+    <label for="garmentType">Select Garment</label>
+
+    <select id="garmentType">
+      <option value="shirt">Men's Shirt</option>
+      <option value="trouser">Men's Trouser</option>
+      <option value="blazer">Blazer</option>
+      <option value="coat">Coat</option>
+    </select>
+
+    <label for="unit">Measurement Unit</label>
+
+    <select id="unit">
+      <option value="in">Inches</option>
+      <option value="cm">Centimetres</option>
+    </select>
+
+    <h3>Shirt Measurements</h3>
+
+    <div class="measurement-grid">
+
+      <div>
+        <label for="chest">Chest</label>
+        <input type="number" id="chest" placeholder="e.g. 40" min="1" step="0.1">
+      </div>
+
+      <div>
+        <label for="waist">Waist</label>
+        <input type="number" id="waist" placeholder="e.g. 36" min="1" step="0.1">
+      </div>
+
+      <div>
+        <label for="shoulder">Shoulder</label>
+        <input type="number" id="shoulder" placeholder="e.g. 18" min="1" step="0.1">
+      </div>
+
+      <div>
+        <label for="neck">Neck</label>
+        <input type="number" id="neck" placeholder="e.g. 16" min="1" step="0.1">
+      </div>
+
+      <div>
+        <label for="shirtLength">Shirt Length</label>
+        <input type="number" id="shirtLength" placeholder="e.g. 30" min="1" step="0.1">
+      </div>
+
+      <div>
+        <label for="sleeve">Sleeve Length</label>
+        <input type="number" id="sleeve" placeholder="e.g. 25" min="1" step="0.1">
+      </div>
+
+    </div>
+
+    <button id="generateButton" type="button">
+      Generate Pattern
+    </button>
+
+    <p id="status"></p>
+
+  </section>
+
+</main>
+
+<footer>
+  <p>SMART TAILOR AI &copy; 2026</p>
+</footer>
 
 </body>
 </html>
