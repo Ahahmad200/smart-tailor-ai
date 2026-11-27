@@ -1,0 +1,212 @@
+
+/*
+ SMART TAILOR AI
+ Shirt Pattern Calculation Engine
+ Version 0.1
+*/
+
+const ShirtPatternEngine = {
+
+  toInches(value, unit) {
+    return unit === "cm" ? value / 2.54 : value;
+  },
+
+  calculate(measurements, options = {}) {
+
+    const unit = measurements.unit || "in";
+
+    const required = [
+      "chest",
+      "shoulder",
+      "neck",
+      "shirtLength"
+    ];
+
+    for (const field of required) {
+      if (
+        typeof measurements[field] !== "number" ||
+        !Number.isFinite(measurements[field]) ||
+        measurements[field] <= 0
+      ) {
+        throw new Error("Please enter a valid " + field);
+      }
+    }
+
+    const m = {};
+
+    for (const field of required) {
+      m[field] = this.toInches(
+        measurements[field],
+        unit
+      );
+    }
+
+    if (m.chest < 20 || m.chest > 80) {
+      throw new Error("Please check the chest measurement.");
+    }
+
+    if (m.shoulder >= m.chest) {
+      throw new Error("Please check the shoulder measurement.");
+    }
+
+    if (m.neck >= m.chest / 2) {
+      throw new Error("Please check the neck measurement.");
+    }
+
+    const ease = options.ease ?? 4;
+
+    const width = (m.chest + ease) / 4;
+
+    const length = m.shirtLength;
+
+    const neckWidth = m.neck / 6;
+
+    const frontNeckDepth = Math.max(
+      2.5,
+      neckWidth + 0.5
+    );
+
+    const backNeckDepth = 1;
+
+    const shoulderX = m.shoulder / 2;
+
+    const shoulderY = 1.25;
+
+    const armholeDepth = m.chest / 6 + 1.5;
+
+    if (shoulderX <= neckWidth || shoulderX >= width) {
+      throw new Error("Please review shoulder proportions.");
+    }
+
+    if (frontNeckDepth >= armholeDepth ||
+        armholeDepth >= length) {
+      throw new Error("Calculated proportions need review.");
+    }
+
+    return {
+      unit: "in",
+
+      calculated: {
+        quarterWidth: width,
+        length,
+        neckWidth,
+        frontNeckDepth,
+        backNeckDepth,
+        shoulderX,
+        shoulderY,
+        armholeDepth,
+        ease
+      },
+
+      pieces: [
+        {
+          name: "Front Bodice",
+          neckline: frontNeckDepth,
+          width,
+          length
+        },
+        {
+          name: "Back Bodice",
+          neckline: backNeckDepth,
+          width,
+          length
+        }
+      ]
+    };
+  },
+
+  generateSVG(result) {
+
+    const scale = 40;
+    const gap = 3;
+    const margin = 2;
+
+    const { quarterWidth, length } = result.calculated;
+
+    const canvasWidth =
+      (quarterWidth * 2 + gap + margin * 2) * scale;
+
+    const canvasHeight =
+      (length + margin * 2) * scale;
+
+    const drawings = result.pieces.map((piece, index) => {
+
+      const x = (margin + index * (quarterWidth + gap)) * scale;
+      const y = margin * scale;
+
+      const w = piece.width * scale;
+      const h = piece.length * scale;
+
+      const neckW = result.calculated.neckWidth * scale;
+      const neckD = piece.neckline * scale;
+      const shoulderX = result.calculated.shoulderX * scale;
+      const shoulderY = result.calculated.shoulderY * scale;
+      const arm = result.calculated.armholeDepth * scale;
+
+      const path = `
+        M 0 ${neckD}
+        Q 0 0 ${neckW} 0
+        L ${shoulderX} ${shoulderY}
+        C ${shoulderX + 20} ${shoulderY + 25},
+          ${w - 30} ${arm - 35},
+          ${w} ${arm}
+        L ${w} ${h}
+        L 0 ${h}
+        Z
+      `;
+
+      return `
+        <g transform="translate(${x},${y})">
+
+          <path
+            d="${path}"
+            fill="none"
+            stroke="#172554"
+            stroke-width="2"
+          />
+
+          <text
+            x="${w / 2}"
+            y="${h / 2}"
+            text-anchor="middle"
+            font-size="16"
+            fill="#172554"
+          >
+            ${piece.name}
+          </text>
+
+          <text x="${w / 2}" y="${h + 22}"
+            text-anchor="middle" font-size="13">
+            Length: ${piece.length.toFixed(2)} inches
+          </text>
+
+          <text x="${w / 2}" y="${h + 40}"
+            text-anchor="middle" font-size="13">
+            Width: ${piece.width.toFixed(2)} inches
+          </text>
+
+        </g>
+      `;
+    }).join("");
+
+    return `
+      <svg xmlns="http://www.w3.org/2000/svg"
+        width="${canvasWidth}"
+        height="${canvasHeight}"
+        viewBox="0 0 ${canvasWidth} ${canvasHeight}">
+
+        <rect width="100%" height="100%" fill="white"/>
+
+        <text x="20" y="25" font-size="18"
+          font-weight="bold">
+          SMART TAILOR AI - SHIRT PATTERN
+        </text>
+
+        ${drawings}
+
+      </svg>
+    `;
+  }
+};
+
+window.ShirtPatternEngine = ShirtPatternEngine;
