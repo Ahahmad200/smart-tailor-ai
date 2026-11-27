@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
   
   const methodSelector = document.getElementById("measurementMethod");
@@ -29,15 +28,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
 
-      const measurements = {
-        unit: document.getElementById("unit").value,
-        chest: Number(document.getElementById("chest").value),
-        waist: Number(document.getElementById("waist").value),
-        shoulder: Number(document.getElementById("shoulder").value),
-        neck: Number(document.getElementById("neck").value),
-        shirtLength: Number(document.getElementById("shirtLength").value),
-        sleeve: Number(document.getElementById("sleeve").value)
-      };
+      const method = document.getElementById("measurementMethod").value;
+
+const unit = document.getElementById("unit").value;
+
+let measurements;
+
+if (method === "body") {
+
+  measurements = {
+    unit: unit,
+    chest: Number(document.getElementById("chest").value),
+    waist: Number(document.getElementById("waist").value),
+    shoulder: Number(document.getElementById("shoulder").value),
+    neck: Number(document.getElementById("neck").value),
+    shirtLength: Number(document.getElementById("shirtLength").value),
+    sleeve: Number(document.getElementById("sleeve").value)
+  };
+
+} else {
+
+  measurements = {
+    unit: unit,
+    chest: Number(document.getElementById("blockChestWidth").value) * 4,
+    shoulder: Number(document.getElementById("blockShoulder").value),
+    neck: Number(document.getElementById("blockNeckWidth").value) * 6,
+    shirtLength: Number(document.getElementById("blockLength").value),
+    waist: 0,
+    sleeve: 0
+  };
+
+}
 
       if (document.getElementById("garmentType").value !== "shirt") {
         throw new Error(
