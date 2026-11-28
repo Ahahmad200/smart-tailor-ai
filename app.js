@@ -96,12 +96,19 @@ if (method === "body") {
       if (result.method === "block") {
 
   document.getElementById("patternDimensions").innerHTML = `
-    <h3>Existing Bodice Block Dimensions</h3>
-    <p>Chest width: ${result.calculated.chestWidth.toFixed(2)} ${result.unit}</p>
-    <p>Block length: ${result.calculated.length.toFixed(2)} ${result.unit}</p>
-    <p>Shoulder width: ${result.calculated.shoulder.toFixed(2)} ${result.unit}</p>
-    <p>Neck width: ${result.calculated.neckWidth.toFixed(2)} ${result.unit}</p>
-    <p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} ${result.unit}</p>
+    <h3>Men's Bodice Block Dimensions</h3>
+
+<h4>Front Bodice</h4>
+<p>Front chest width: ${result.calculated.frontChestWidth.toFixed(2)} ${result.unit}</p>
+
+<h4>Back Bodice</h4>
+<p>Back chest width: ${result.calculated.backChestWidth.toFixed(2)} ${result.unit}</p>
+
+<h4>Shared Measurements</h4>
+<p>Block length: ${result.calculated.length.toFixed(2)} ${result.unit}</p>
+<p>Shoulder width: ${result.calculated.shoulder.toFixed(2)} ${result.unit}</p>
+<p>Neck width: ${result.calculated.neckWidth.toFixed(2)} ${result.unit}</p>
+<p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} ${result.unit}</p>
   `;
 
 } else {
