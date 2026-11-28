@@ -12,7 +12,49 @@ const ShirtPatternEngine = {
   },
 
   calculate(measurements, options = {}) {
+    if (measurements.method === "block") {
 
+      const requiredBlockFields = [
+        "blockChestWidth",
+        "blockLength",
+        "blockShoulder",
+        "blockNeckWidth",
+        "blockArmholeDepth"
+      ];
+
+      for (const field of requiredBlockFields) {
+
+        if (
+          !Number.isFinite(measurements[field]) ||
+          measurements[field] <= 0
+        ) {
+          throw new Error("Please enter a valid " + field);
+        }
+
+      }
+
+      return {
+        method: "block",
+        unit: measurements.unit || "in",
+
+        calculated: {
+          chestWidth: measurements.blockChestWidth,
+          length: measurements.blockLength,
+          shoulder: measurements.blockShoulder,
+          neckWidth: measurements.blockNeckWidth,
+          armholeDepth: measurements.blockArmholeDepth
+        },
+
+        pieces: [
+          {
+            name: "Existing Bodice Block",
+            width: measurements.blockChestWidth,
+            length: measurements.blockLength
+          }
+        ]
+      };
+
+    }
     const unit = measurements.unit || "in";
 
     const required = [
