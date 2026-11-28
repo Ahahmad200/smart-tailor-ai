@@ -174,43 +174,76 @@ if (measurements.chest <= 0 ||
   },
 
   generateSVG(result) {
-    if (result.method === "block") {
-
-      const width = result.calculated.chestWidth;
-      const height = result.calculated.length;
+        if (result.method === "block") {
 
       const scale = 40;
-      const margin = 30;
+      const margin = 40;
+      const gap = 80;
 
-      const drawingWidth = width * scale;
-      const drawingHeight = height * scale;
+      const frontWidth =
+        result.calculated.frontChestWidth * scale;
+
+      const backWidth =
+        result.calculated.backChestWidth * scale;
+
+      const height =
+        result.calculated.length * scale;
+
+      const canvasWidth =
+        frontWidth + backWidth + gap + margin * 2;
+
+      const canvasHeight =
+        height + margin * 2 + 40;
 
       return `
         <svg xmlns="http://www.w3.org/2000/svg"
-          width="${drawingWidth + margin * 2}"
-          height="${drawingHeight + margin * 2}"
-          viewBox="0 0 ${drawingWidth + margin * 2} ${drawingHeight + margin * 2}">
+          width="${canvasWidth}"
+          height="${canvasHeight}"
+          viewBox="0 0 ${canvasWidth} ${canvasHeight}">
 
           <rect width="100%" height="100%" fill="white"/>
 
-          <rect
-            x="${margin}"
-            y="${margin}"
-            width="${drawingWidth}"
-            height="${drawingHeight}"
-            fill="none"
-            stroke="#172554"
-            stroke-width="3"
-          />
+          <g transform="translate(${margin},${margin})">
 
-          <text
-            x="${margin + drawingWidth / 2}"
-            y="${margin + drawingHeight / 2}"
-            text-anchor="middle"
-            font-size="18"
-            fill="#172554">
-            Existing Bodice Block
-          </text>
+            <rect
+              width="${frontWidth}"
+              height="${height}"
+              fill="none"
+              stroke="#172554"
+              stroke-width="3"
+            />
+
+            <text
+              x="${frontWidth / 2}"
+              y="${height / 2}"
+              text-anchor="middle"
+              font-size="18"
+              fill="#172554">
+              FRONT BODICE
+            </text>
+
+          </g>
+
+          <g transform="translate(${margin + frontWidth + gap},${margin})">
+
+            <rect
+              width="${backWidth}"
+              height="${height}"
+              fill="none"
+              stroke="#172554"
+              stroke-width="3"
+            />
+
+            <text
+              x="${backWidth / 2}"
+              y="${height / 2}"
+              text-anchor="middle"
+              font-size="18"
+              fill="#172554">
+              BACK BODICE
+            </text>
+
+          </g>
 
         </svg>
       `;
