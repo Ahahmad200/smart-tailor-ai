@@ -52,8 +52,12 @@ if (method === "body") {
     method: "block",
     unit: unit,
 
-    blockChestWidth: Number(
-      document.getElementById("blockChestWidth").value
+    frontChestWidth: Number(
+      document.getElementById("frontChestWidth").value
+    ),
+
+    backChestWidth: Number(
+      document.getElementById("backChestWidth").value
     ),
 
     blockLength: Number(
