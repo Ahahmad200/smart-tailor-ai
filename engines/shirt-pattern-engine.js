@@ -48,12 +48,17 @@ const ShirtPatternEngine = {
 },
 
         pieces: [
-          {
-            name: "Existing Bodice Block",
-            width: measurements.blockChestWidth,
-            length: measurements.blockLength
-          }
-        ]
+  {
+    name: "Front Bodice",
+    width: measurements.frontChestWidth,
+    length: measurements.blockLength
+  },
+  {
+    name: "Back Bodice",
+    width: measurements.backChestWidth,
+    length: measurements.blockLength
+  }
+]
       };
 
     }
