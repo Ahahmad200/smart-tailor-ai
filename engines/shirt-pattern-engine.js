@@ -15,12 +15,13 @@ const ShirtPatternEngine = {
     if (measurements.method === "block") {
 
       const requiredBlockFields = [
-        "blockChestWidth",
-        "blockLength",
-        "blockShoulder",
-        "blockNeckWidth",
-        "blockArmholeDepth"
-      ];
+  "frontChestWidth",
+  "backChestWidth",
+  "blockLength",
+  "blockShoulder",
+  "blockNeckWidth",
+  "blockArmholeDepth"
+];
 
       for (const field of requiredBlockFields) {
 
@@ -38,12 +39,13 @@ const ShirtPatternEngine = {
         unit: measurements.unit || "in",
 
         calculated: {
-          chestWidth: measurements.blockChestWidth,
-          length: measurements.blockLength,
-          shoulder: measurements.blockShoulder,
-          neckWidth: measurements.blockNeckWidth,
-          armholeDepth: measurements.blockArmholeDepth
-        },
+  frontChestWidth: measurements.frontChestWidth,
+  backChestWidth: measurements.backChestWidth,
+  length: measurements.blockLength,
+  shoulder: measurements.blockShoulder,
+  neckWidth: measurements.blockNeckWidth,
+  armholeDepth: measurements.blockArmholeDepth
+},
 
         pieces: [
           {
