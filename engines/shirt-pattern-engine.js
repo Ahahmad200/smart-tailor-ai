@@ -167,7 +167,47 @@ if (measurements.chest <= 0 ||
   },
 
   generateSVG(result) {
+    if (result.method === "block") {
 
+      const width = result.calculated.chestWidth;
+      const height = result.calculated.length;
+
+      const scale = 40;
+      const margin = 30;
+
+      const drawingWidth = width * scale;
+      const drawingHeight = height * scale;
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg"
+          width="${drawingWidth + margin * 2}"
+          height="${drawingHeight + margin * 2}"
+          viewBox="0 0 ${drawingWidth + margin * 2} ${drawingHeight + margin * 2}">
+
+          <rect width="100%" height="100%" fill="white"/>
+
+          <rect
+            x="${margin}"
+            y="${margin}"
+            width="${drawingWidth}"
+            height="${drawingHeight}"
+            fill="none"
+            stroke="#172554"
+            stroke-width="3"
+          />
+
+          <text
+            x="${margin + drawingWidth / 2}"
+            y="${margin + drawingHeight / 2}"
+            text-anchor="middle"
+            font-size="18"
+            fill="#172554">
+            Existing Bodice Block
+          </text>
+
+        </svg>
+      `;
+    }
     const scale = 40;
     const gap = 3;
     const margin = 2;
