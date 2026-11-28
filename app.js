@@ -49,13 +49,29 @@ if (method === "body") {
 } else {
 
   measurements = {
+    method: "block",
     unit: unit,
-    chest: Number(document.getElementById("blockChestWidth").value) * 4,
-    shoulder: Number(document.getElementById("blockShoulder").value),
-    neck: Number(document.getElementById("blockNeckWidth").value) * 6,
-    shirtLength: Number(document.getElementById("blockLength").value),
-    waist: 0,
-    sleeve: 0
+
+    blockChestWidth: Number(
+      document.getElementById("blockChestWidth").value
+    ),
+
+    blockLength: Number(
+      document.getElementById("blockLength").value
+    ),
+
+    blockShoulder: Number(
+      document.getElementById("blockShoulder").value
+    ),
+
+    blockNeckWidth: Number(
+      document.getElementById("blockNeckWidth").value
+    ),
+
+    blockArmholeDepth: Number(
+      document.getElementById("blockArmholeDepth").value
+    )
+
   };
 
 }
