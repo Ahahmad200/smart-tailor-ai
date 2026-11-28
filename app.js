@@ -89,12 +89,27 @@ if (method === "body") {
 
       const svg = window.ShirtPatternEngine.generateSVG(result);
 
-      document.getElementById("patternDimensions").innerHTML = `
-        <p>Pattern width: ${result.calculated.quarterWidth.toFixed(2)} inches</p>
-        <p>Pattern length: ${result.calculated.length.toFixed(2)} inches</p>
-        <p>Neck width: ${result.calculated.neckWidth.toFixed(2)} inches</p>
-        <p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} inches</p>
-      `;
+      if (result.method === "block") {
+
+  document.getElementById("patternDimensions").innerHTML = `
+    <h3>Existing Bodice Block Dimensions</h3>
+    <p>Chest width: ${result.calculated.chestWidth.toFixed(2)} ${result.unit}</p>
+    <p>Block length: ${result.calculated.length.toFixed(2)} ${result.unit}</p>
+    <p>Shoulder width: ${result.calculated.shoulder.toFixed(2)} ${result.unit}</p>
+    <p>Neck width: ${result.calculated.neckWidth.toFixed(2)} ${result.unit}</p>
+    <p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} ${result.unit}</p>
+  `;
+
+} else {
+
+  document.getElementById("patternDimensions").innerHTML = `
+    <p>Pattern width: ${result.calculated.quarterWidth.toFixed(2)} inches</p>
+    <p>Pattern length: ${result.calculated.length.toFixed(2)} inches</p>
+    <p>Neck width: ${result.calculated.neckWidth.toFixed(2)} inches</p>
+    <p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} inches</p>
+  `;
+
+}
 
       document.getElementById("patternCanvas").innerHTML = svg;
 
