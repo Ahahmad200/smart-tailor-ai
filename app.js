@@ -95,23 +95,41 @@ if (method === "body") {
 
       const svg = window.ShirtPatternEngine.generateSVG(result);
 
-      if (result.method === "block") {
+      
+if (result.method === "block") {
 
   document.getElementById("patternDimensions").innerHTML = `
     <h3>Men's Bodice Block Dimensions</h3>
 
-<h4>Front Bodice</h4>
-<p>Front chest width: ${result.calculated.frontChestWidth.toFixed(2)} ${result.unit}</p>
+    <h4>Front Bodice</h4>
+    <p>Chest width: ${result.calculated.frontChestWidth.toFixed(2)} ${result.unit}</p>
+    <p>Waist width: ${result.calculated.frontWaistWidth.toFixed(2)} ${result.unit}</p>
+    <p>Shoulder length: ${result.calculated.frontShoulderLength.toFixed(2)} ${result.unit}</p>
+    <p>Neck depth: ${result.calculated.frontNeckDepth.toFixed(2)} ${result.unit}</p>
+    <p>Armhole depth: ${result.calculated.frontArmholeDepth.toFixed(2)} ${result.unit}</p>
 
-<h4>Back Bodice</h4>
-<p>Back chest width: ${result.calculated.backChestWidth.toFixed(2)} ${result.unit}</p>
+    <h4>Back Bodice</h4>
+    <p>Chest width: ${result.calculated.backChestWidth.toFixed(2)} ${result.unit}</p>
+    <p>Waist width: ${result.calculated.backWaistWidth.toFixed(2)} ${result.unit}</p>
+    <p>Shoulder length: ${result.calculated.backShoulderLength.toFixed(2)} ${result.unit}</p>
+    <p>Neck depth: ${result.calculated.backNeckDepth.toFixed(2)} ${result.unit}</p>
+    <p>Armhole depth: ${result.calculated.backArmholeDepth.toFixed(2)} ${result.unit}</p>
 
-<h4>Shared Measurements</h4>
-<p>Block length: ${result.calculated.length.toFixed(2)} ${result.unit}</p>
-<p>Shoulder width: ${result.calculated.shoulder.toFixed(2)} ${result.unit}</p>
-<p>Neck width: ${result.calculated.neckWidth.toFixed(2)} ${result.unit}</p>
-<p>Armhole depth: ${result.calculated.armholeDepth.toFixed(2)} ${result.unit}</p>
+    <h4>Shared Measurements</h4>
+    <p>Block length: ${result.calculated.length.toFixed(2)} ${result.unit}</p>
+    <p>Waistline depth: ${result.calculated.waistlineDepth.toFixed(2)} ${result.unit}</p>
+    <p>Full shoulder width: ${result.calculated.shoulder.toFixed(2)} ${result.unit}</p>
+    <p>Neck circumference: ${result.calculated.neckCircumference.toFixed(2)} ${result.unit}</p>
+    <p>Overall armhole depth: ${result.calculated.armholeDepth.toFixed(2)} ${result.unit}</p>
+
+    <h4>Sleeve Measurements</h4>
+    <p>Sleeve length: ${result.calculated.sleeveLength.toFixed(2)} ${result.unit}</p>
+    <p>Bicep circumference: ${result.calculated.bicepCircumference.toFixed(2)} ${result.unit}</p>
+    <p>Wrist circumference: ${result.calculated.wristCircumference.toFixed(2)} ${result.unit}</p>
+    <p>Sleeve cap height: ${result.calculated.sleeveCapHeight.toFixed(2)} ${result.unit}</p>
   `;
+
+}
 
 } else {
 
