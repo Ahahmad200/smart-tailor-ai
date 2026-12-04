@@ -52,31 +52,33 @@ if (method === "body") {
     method: "block",
     unit: unit,
 
-    frontChestWidth: Number(
-      document.getElementById("frontChestWidth").value
-    ),
+    frontChestWidth: Number(document.getElementById("frontChestWidth").value),
+    backChestWidth: Number(document.getElementById("backChestWidth").value),
 
-    backChestWidth: Number(
-      document.getElementById("backChestWidth").value
-    ),
+    frontWaistWidth: Number(document.getElementById("frontWaistWidth").value),
+    backWaistWidth: Number(document.getElementById("backWaistWidth").value),
+    waistlineDepth: Number(document.getElementById("waistlineDepth").value),
 
-    blockLength: Number(
-      document.getElementById("blockLength").value
-    ),
+    blockLength: Number(document.getElementById("blockLength").value),
+    blockShoulder: Number(document.getElementById("blockShoulder").value),
+    frontShoulderLength: Number(document.getElementById("frontShoulderLength").value),
+    backShoulderLength: Number(document.getElementById("backShoulderLength").value),
 
-    blockShoulder: Number(
-      document.getElementById("blockShoulder").value
-    ),
+    blockNeckWidth: Number(document.getElementById("blockNeckWidth").value),
+    frontNeckDepth: Number(document.getElementById("frontNeckDepth").value),
+    backNeckDepth: Number(document.getElementById("backNeckDepth").value),
 
-    blockNeckWidth: Number(
-      document.getElementById("blockNeckWidth").value
-    ),
+    blockArmholeDepth: Number(document.getElementById("blockArmholeDepth").value),
+    frontArmholeDepth: Number(document.getElementById("frontArmholeDepth").value),
+    backArmholeDepth: Number(document.getElementById("backArmholeDepth").value),
 
-    blockArmholeDepth: Number(
-      document.getElementById("blockArmholeDepth").value
-    )
-
+    sleeveLength: Number(document.getElementById("sleeveLength").value),
+    bicepCircumference: Number(document.getElementById("bicepCircumference").value),
+    wristCircumference: Number(document.getElementById("wristCircumference").value),
+    sleeveCapHeight: Number(document.getElementById("sleeveCapHeight").value)
   };
+
+}
 
 }
 
