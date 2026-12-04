@@ -12,56 +12,108 @@ const ShirtPatternEngine = {
   },
 
   calculate(measurements, options = {}) {
-    if (measurements.method === "block") {
 
-      const requiredBlockFields = [
-  "frontChestWidth",
-  "backChestWidth",
-  "blockLength",
-  "blockShoulder",
-  "blockNeckWidth",
-  "blockArmholeDepth"
-];
+if (measurements.method === "block") {
 
-      for (const field of requiredBlockFields) {
+  const requiredBlockFields = [
+    "frontChestWidth",
+    "backChestWidth",
+    "frontWaistWidth",
+    "backWaistWidth",
+    "waistlineDepth",
+    "blockLength",
+    "blockShoulder",
+    "frontShoulderLength",
+    "backShoulderLength",
+    "blockNeckWidth",
+    "frontNeckDepth",
+    "backNeckDepth",
+    "blockArmholeDepth",
+    "frontArmholeDepth",
+    "backArmholeDepth",
+    "sleeveLength",
+    "bicepCircumference",
+    "wristCircumference",
+    "sleeveCapHeight"
+  ];
 
-        if (
-          !Number.isFinite(measurements[field]) ||
-          measurements[field] <= 0
-        ) {
-          throw new Error("Please enter a valid " + field);
-        }
+  for (const field of requiredBlockFields) {
 
-      }
-
-      return {
-        method: "block",
-        unit: measurements.unit || "in",
-
-        calculated: {
-  frontChestWidth: measurements.frontChestWidth,
-  backChestWidth: measurements.backChestWidth,
-  length: measurements.blockLength,
-  shoulder: measurements.blockShoulder,
-  neckWidth: measurements.blockNeckWidth,
-  armholeDepth: measurements.blockArmholeDepth
-},
-
-        pieces: [
-  {
-    name: "Front Bodice",
-    width: measurements.frontChestWidth,
-    length: measurements.blockLength
-  },
-  {
-    name: "Back Bodice",
-    width: measurements.backChestWidth,
-    length: measurements.blockLength
-  }
-]
-      };
-
+    if (
+      typeof measurements[field] !== "number" ||
+      !Number.isFinite(measurements[field]) ||
+      measurements[field] <= 0
+    ) {
+      throw new Error("Please enter a valid " + field);
     }
+
+  }
+
+  const unit = measurements.unit || "in";
+  const m = {};
+
+  for (const field of requiredBlockFields) {
+    m[field] = this.toInches(
+      measurements[field],
+      unit
+    );
+  }
+
+  return {
+    method: "block",
+    unit: "in",
+
+    calculated: {
+
+      // Chest
+      frontChestWidth: m.frontChestWidth,
+      backChestWidth: m.backChestWidth,
+
+      // Waist
+      frontWaistWidth: m.frontWaistWidth,
+      backWaistWidth: m.backWaistWidth,
+      waistlineDepth: m.waistlineDepth,
+
+      // Length and shoulders
+      length: m.blockLength,
+      shoulder: m.blockShoulder,
+      frontShoulderLength: m.frontShoulderLength,
+      backShoulderLength: m.backShoulderLength,
+
+      // Neck
+      neckCircumference: m.blockNeckWidth,
+      neckWidth: m.blockNeckWidth,
+      frontNeckDepth: m.frontNeckDepth,
+      backNeckDepth: m.backNeckDepth,
+
+      // Armhole
+      armholeDepth: m.blockArmholeDepth,
+      frontArmholeDepth: m.frontArmholeDepth,
+      backArmholeDepth: m.backArmholeDepth,
+
+      // Sleeve
+      sleeveLength: m.sleeveLength,
+      bicepCircumference: m.bicepCircumference,
+      wristCircumference: m.wristCircumference,
+      sleeveCapHeight: m.sleeveCapHeight
+    },
+
+    pieces: [
+      {
+        name: "Front Bodice",
+        width: m.frontChestWidth,
+        length: m.blockLength
+      },
+      {
+        name: "Back Bodice",
+        width: m.backChestWidth,
+        length: m.blockLength
+      }
+    ]
+  };
+
+}
+
     const unit = measurements.unit || "in";
 
     const required = [
