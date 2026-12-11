@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMART TAILOR AI — Digital Pattern Drafting</title>
+  <meta name="description" content="Professional digital tailoring and garment pattern drafting. Enter body measurements, get a real, actual-size pattern.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23173b34'/%3E%3Cpath d='M8 22 L16 8 L24 22 M11 17 H21' stroke='%23d9a441' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" data-nav="dashboard" aria-label="SMART TAILOR AI home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="6" fill="#173b34"/><path d="M8 22 L16 8 L24 22 M11 17 H21" stroke="#d9a441" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-name">SMART <b>TAILOR</b> AI</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <button data-nav="dashboard">Dashboard</button>
+      <button data-nav="create">New pattern</button>
+      <button data-nav="customers">Customers</button>
+      <button data-nav="projects">Saved</button>
+    </nav>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:2rem">SMART TAILOR AI needs JavaScript enabled.</p></noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
