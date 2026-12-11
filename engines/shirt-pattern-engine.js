@@ -6,22 +6,9 @@
 import { P, L, C, pathLength, splitCubic, tForY, reverseSegs, bisect, dist, arcSegs, polar, cubicAt } from './geometry.js';
 import { validate, withDefaults, resolveEase, FIT_NAMES } from './measurement-engine.js';
 import { draftSleeve } from './sleeve-pattern-engine.js';
+import { armholeCurve } from './common-drafting.js';
 
 const r1 = (v) => Math.round(v * 10) / 10;
-
-function minX(seg, n = 160) {
-  let m = Infinity;
-  for (let i = 0; i <= n; i++) m = Math.min(m, cubicAt(seg, i / n).x);
-  return m;
-}
-
-// armhole curve from shoulder tip to underarm whose innermost point lies at x = targetX
-function armholeCurve(tip, xc, yc, targetX, c2dx, c2dy, c1f) {
-  const tgt = Math.min(targetX, tip.x - 0.3, xc - 2);
-  const mk = (mx) => C(tip, P(mx, tip.y + c1f * (yc - tip.y)), P(xc - c2dx, yc - c2dy), P(xc, yc));
-  const mx = bisect((v) => minX(mk(v)) - tgt, tgt - 10, tip.x + 3);
-  return mk(mx);
-}
 
 const sideSeam = (xc, yAD, xw, yW, xh, yH, yHem) => [
   C(P(xc, yAD), P(xc, yAD + (yW - yAD) * 0.35), P(xw, yW - (yW - yAD) * 0.35), P(xw, yW)),
@@ -330,6 +317,14 @@ export function draftMensShirt(raw, options = {}) {
     sleeve: sl.info, yAD, yHem,
   };
 
+  const checkList = [
+    { label: 'Chest: pattern width = body + ease', actual: checks.chestGarment, expected: checks.chestExpected },
+    { label: 'Neckline = (neck + ease) / 2', actual: checks.neckHalfActual, expected: checks.neckHalfTarget },
+    { label: 'Front & back shoulder seams equal', actual: checks.shoulderFront, expected: checks.shoulderBack },
+    { label: 'Sleeve cap = armhole + cap ease', actual: checks.capLength, expected: checks.capTarget },
+    { label: 'Collar leaf neck edge = stand upper edge', actual: checks.leafNeck, expected: checks.standUpper },
+  ];
+
   const summary = [
     ['Garment', "Men's shirt"], ['Fit', FIT_NAMES[o.fit] || o.fit],
     ['Chest', `${m.chest} (+${E.chest} ease) → garment ${r1(m.chest + E.chest)}`],
@@ -342,7 +337,7 @@ export function draftMensShirt(raw, options = {}) {
     ['Seam / hem allowance', `${o.sa} cm / ${o.hemSa} cm`],
   ];
 
-  return { ok: true, pieces, warnings, assumed, checks, summary, options: o, ease: E, measurements: m, errors: [] };
+  return { ok: true, pieces, warnings, assumed, checks, checkList, summary, options: o, ease: E, measurements: m, errors: [] };
 }
 
 function backNeckLen(seg) { return pathLength([seg]); }

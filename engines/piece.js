@@ -3,7 +3,7 @@
 // A piece is closed outline made of edges. Each edge is a list of line/cubic segments and carries
 // a seam-allowance kind: 'seam' | 'hem' | 'fold' (cut on fold, no allowance) | 'edge' (finished edge, no allowance).
 
-import { P, dist, pathSample, pathLength, pointAtLength, bbox, offsetPolygon, polylineLength, reverseSegs } from './geometry.js';
+import { P, dist, pathSample, pathLength, pointAtLength, bbox, offsetPolygon, polylineLength, reverseSegs, removeLoops } from './geometry.js';
 
 export function allowanceFor(kind, opts) {
   if (kind === 'seam') return opts.sa;
@@ -27,7 +27,7 @@ export function outline(piece, opts) {
     if (dist(pts[i], pts[(i + 1) % pts.length]) < 1e-6) continue;
     P2.push(pts[i]); D2.push(d[i]);
   }
-  return { stitch: P2, allowances: D2, cut: offsetPolygon(P2, D2), ranges };
+  return { stitch: P2, allowances: D2, cut: removeLoops(offsetPolygon(P2, D2)), ranges };
 }
 
 export function edgeByName(piece, name) { return piece.edges.find((e) => e.name === name); }

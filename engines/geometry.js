@@ -175,3 +175,32 @@ export function bisect(f, lo, hi, iters = 80) {
   }
   return (lo + hi) / 2;
 }
+
+// Remove small loops that appear when an offset curve is tighter than the offset distance
+// (e.g. a seam allowance around a concave curve of radius < allowance). Returns the cleaned polygon.
+export function removeLoops(pts, maxLoopFrac = 0.25) {
+  let p = pts.slice();
+  const ccw = (a, b, c) => (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x);
+  for (let pass = 0; pass < 20; pass++) {
+    const n = p.length;
+    let hit = null;
+    outer: for (let i = 0; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n];
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const c = p[j], d = p[(j + 1) % n];
+        if (ccw(a, c, d) * ccw(b, c, d) < -1e-12 && ccw(a, b, c) * ccw(a, b, d) < -1e-12) {
+          if (j - i <= n * maxLoopFrac) { hit = [i, j]; break outer; }
+        }
+      }
+    }
+    if (!hit) break;
+    const [i, j] = hit, a = p[i], b = p[(i + 1) % n], c = p[j], d = p[(j + 1) % n];
+    const r1x = b.x - a.x, r1y = b.y - a.y, r2x = d.x - c.x, r2y = d.y - c.y;
+    const den = r1x * r2y - r1y * r2x;
+    const t = ((c.x - a.x) * r2y - (c.y - a.y) * r2x) / den;
+    const q = P(a.x + r1x * t, a.y + r1y * t);
+    p = [...p.slice(0, i + 1), q, ...p.slice(j + 1)];
+  }
+  return p;
+}
