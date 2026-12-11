@@ -1,0 +1,144 @@
+// measurement-engine.js — measurement definitions, per-garment requirements, fit presets and validation.
+// All measurements are in centimetres.
+
+export const MEASUREMENTS = {
+  // key: [label, group, min, max, how to measure]
+  chest: ['Chest / bust circumference', 'upper', 60, 170, 'Around the fullest part of the chest, tape level across the back and under the arms. Relaxed breathing, tape snug but not tight.'],
+  waist: ['Waist circumference', 'both', 50, 170, 'Around the natural waist (narrowest part of the torso), tape level.'],
+  hip: ['Hip circumference', 'both', 60, 180, 'Around the fullest part of the hips/seat, tape level.'],
+  shoulderWidth: ['Shoulder width (point to point)', 'upper', 30, 65, 'Across the back from one shoulder bone (end of shoulder) to the other.'],
+  backWidth: ['Back width', 'upper', 28, 58, 'Across the back at armpit level, from one armpit crease to the other.'],
+  frontChestWidth: ['Front chest width', 'upper', 26, 56, 'Across the front at armpit level, from one armpit crease to the other.'],
+  neck: ['Neck circumference', 'upper', 28, 55, 'Around the base of the neck where a collar sits, one finger of room.'],
+  neckWidth: ['Neck width', 'upper', 5, 12, 'Straight across the base of the neck from side neck point to side neck point (optional).'],
+  neckDepth: ['Neck depth (front)', 'upper', 4, 14, 'Vertical drop from the side neck point level to the front neck point (optional).'],
+  armholeDepth: ['Armhole depth', 'upper', 15, 35, 'From the nape (bone at back of neck) straight down to the level of the armpit, measured at centre back.'],
+  shoulderSlope: ['Shoulder slope (drop)', 'upper', 2, 9, 'Vertical drop from the side neck point to the shoulder tip, in cm (optional; default 5).'],
+  backLength: ['Back length (nape to waist)', 'upper', 30, 60, 'From the nape bone down the centre back to the natural waist.'],
+  frontLength: ['Front length', 'upper', 30, 65, 'From the side neck point over the bust/chest down to the waist.'],
+  jacketLength: ['Jacket length', 'upper', 55, 100, 'From the nape down the centre back to the desired jacket hem.'],
+  shirtLength: ['Shirt length', 'upper', 50, 100, 'From the nape down the centre back to the desired shirt hem.'],
+  sleeveLength: ['Sleeve length (shoulder tip to wrist)', 'upper', 40, 85, 'From the shoulder tip, down the slightly bent arm, to the wrist bone.'],
+  upperArm: ['Upper arm circumference', 'upper', 18, 60, 'Around the upper arm, midway between shoulder and elbow.'],
+  elbow: ['Elbow circumference', 'upper', 18, 45, 'Around the elbow with the arm slightly bent.'],
+  wrist: ['Wrist circumference', 'upper', 12, 28, 'Around the wrist bone.'],
+  bicep: ['Bicep circumference', 'upper', 20, 60, 'Around the fullest part of the upper arm (bicep), arm relaxed.'],
+  thigh: ['Thigh circumference', 'lower', 35, 95, 'Around the fullest part of the thigh, just below the crotch.'],
+  knee: ['Knee circumference', 'lower', 25, 60, 'Around the knee, leg straight.'],
+  calf: ['Calf circumference', 'lower', 25, 60, 'Around the fullest part of the calf.'],
+  ankle: ['Ankle circumference', 'lower', 18, 40, 'Around the ankle bone.'],
+  trouserLength: ['Trouser length', 'lower', 50, 130, 'From the waist down the outside of the leg to the desired hem.'],
+  inseam: ['Inseam', 'lower', 20, 95, 'From the crotch down the inside of the leg to the hem.'],
+  outseam: ['Outseam', 'lower', 50, 130, 'From the waist down the outside of the leg to the ankle bone.'],
+  crotchDepth: ['Crotch depth', 'lower', 20, 40, 'Sitting on a hard chair: from the waist at the side down to the chair seat.'],
+  crotchLength: ['Crotch length', 'lower', 50, 100, 'From centre front waist, between the legs, to centre back waist.'],
+  kneeLength: ['Knee length', 'lower', 30, 70, 'From the waist at the side down to the middle of the knee.'],
+  rise: ['Rise', 'lower', 18, 40, 'From the waist to the crotch level (front rise).'],
+};
+
+// Which measurements each garment needs. `req` must be entered, `opt` refine the draft when provided.
+export const GARMENTS = {
+  'mens-shirt': {
+    name: "Men's shirt", category: 'upper', available: true, phase: 4,
+    req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'shirtLength', 'sleeveLength', 'bicep', 'wrist'],
+    opt: ['backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'backLength', 'elbow'],
+  },
+  'womens-shirt': { name: "Women's shirt", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'mens-blazer': { name: "Men's blazer", category: 'upper', available: false, phase: 5, req: [], opt: [] },
+  'womens-blazer': { name: "Women's blazer", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'mens-suit-jacket': { name: "Men's suit jacket", category: 'upper', available: false, phase: 5, req: [], opt: [] },
+  'womens-suit-jacket': { name: "Women's suit jacket", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'mens-coat': { name: "Men's coat", category: 'upper', available: false, phase: 5, req: [], opt: [] },
+  'womens-coat': { name: "Women's coat", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'waistcoat': { name: 'Waistcoat', category: 'upper', available: false, phase: 5, req: [], opt: [] },
+  'traditional': { name: 'Traditional garments', category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'mens-trousers': { name: "Men's trousers", category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'womens-trousers': { name: "Women's trousers", category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'straight-trousers': { name: 'Straight-leg trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'slim-trousers': { name: 'Slim-fit trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'wide-trousers': { name: 'Wide-leg trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'shorts': { name: 'Shorts', category: 'lower', available: false, phase: 7, req: [], opt: [] },
+};
+
+// Total garment ease in cm (added to the body measurement). `custom` starts from `regular`.
+export const FIT_PRESETS = {
+  slim:    { chest: 8,  waist: 10, hip: 8,  armholeDepth: 1.5, shoulder: 0,   bicep: 5,  cuff: 2.5, neck: 1.0, capEase: 1.5 },
+  regular: { chest: 14, waist: 16, hip: 12, armholeDepth: 2.5, shoulder: 0.5, bicep: 9,  cuff: 3.5, neck: 1.5, capEase: 2.5 },
+  relaxed: { chest: 20, waist: 24, hip: 18, armholeDepth: 3.5, shoulder: 1.0, bicep: 13, cuff: 4.5, neck: 2.0, capEase: 3.0 },
+  loose:   { chest: 26, waist: 30, hip: 24, armholeDepth: 4.5, shoulder: 1.5, bicep: 17, cuff: 5.5, neck: 2.5, capEase: 3.5 },
+};
+export const FIT_NAMES = { slim: 'Slim fit', regular: 'Regular fit', relaxed: 'Relaxed fit', loose: 'Loose fit', custom: 'Custom fit' };
+
+export function resolveEase(fit = 'regular', overrides = {}) {
+  const base = FIT_PRESETS[fit] || FIT_PRESETS.regular;
+  const out = { ...base };
+  for (const k of Object.keys(overrides || {})) {
+    const v = overrides[k];
+    if (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v))) out[k] = Number(v);
+  }
+  return out;
+}
+
+const isNum = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v));
+
+export function cleanMeasurements(raw = {}) {
+  const m = {};
+  for (const k of Object.keys(MEASUREMENTS)) if (isNum(raw[k])) m[k] = Number(raw[k]);
+  return m;
+}
+
+// Validate measurements for a garment. Returns { ok, errors:[{field,message}], warnings:[...] }
+export function validate(garmentId, raw) {
+  const g = GARMENTS[garmentId];
+  const errors = [], warnings = [];
+  const err = (field, message) => errors.push({ field, message });
+  if (!g) { err(null, 'Unknown garment type.'); return { ok: false, errors, warnings }; }
+  if (!g.available) { err(null, `${g.name} drafting engine is not built yet (planned for phase ${g.phase}).`); return { ok: false, errors, warnings }; }
+  const m = cleanMeasurements(raw);
+
+  for (const k of g.req) if (!(k in m)) err(k, `${MEASUREMENTS[k][0]} is required.`);
+  for (const k of Object.keys(m)) {
+    const [label, , min, max] = MEASUREMENTS[k];
+    if (m[k] < min || m[k] > max) err(k, `${label} must be between ${min} and ${max} cm (entered ${m[k]}).`);
+  }
+  for (const k of Object.keys(raw || {})) {
+    if (isNum(raw[k]) && Number(raw[k]) <= 0) err(k, `${(MEASUREMENTS[k] || [k])[0]} must be greater than zero.`);
+  }
+  if (errors.length) return { ok: false, errors, warnings };
+
+  // relational (impossible-combination) checks
+  const has = (k) => k in m;
+  if (garmentId === 'mens-shirt') {
+    if (m.shoulderWidth < m.neck / 2.2 + 12) err('shoulderWidth', 'Shoulder width is too small for this neck size.');
+    if (m.neck > m.chest / 2) err('neck', 'Neck circumference is more than half the chest — check both values.');
+    if (m.bicep > m.chest * 0.55) err('bicep', 'Bicep is too large compared with the chest.');
+    if (m.wrist >= m.bicep) err('wrist', 'Wrist must be smaller than the bicep.');
+    if (has('elbow') && !(m.elbow < m.bicep + 0.01 && m.elbow > m.wrist)) err('elbow', 'Elbow must be between wrist and bicep.');
+    if (m.waist > m.hip + 25) err('waist', 'Waist is far larger than the hip — check both values.');
+    if (m.hip < m.waist - 25) err('hip', 'Hip is far smaller than the waist — check both values.');
+    if (has('backWidth') && m.backWidth > m.shoulderWidth) err('backWidth', 'Back width cannot exceed shoulder width.');
+    if (has('backWidth') && m.backWidth > m.chest / 2) err('backWidth', 'Back width cannot exceed half the chest.');
+    if (has('frontChestWidth') && m.frontChestWidth > m.chest / 2) err('frontChestWidth', 'Front chest width cannot exceed half the chest.');
+    if (has('backLength') && m.backLength >= m.shirtLength) err('shirtLength', 'Shirt length must be longer than the back length (nape to waist).');
+    if (!has('backLength') && m.shirtLength < 55) err('shirtLength', 'Shirt length is too short to reach below the waist.');
+    if (has('armholeDepth') && m.armholeDepth > (has('backLength') ? m.backLength : m.shirtLength * 0.6) - 8) err('armholeDepth', 'Armhole depth leaves no room above the waist.');
+    if (m.sleeveLength < 35 + m.shoulderWidth * 0.2) warnings.push('Sleeve length looks short for this shoulder width.');
+    if (m.sleeveLength > 75) warnings.push('Sleeve length is unusually long — check the value.');
+  }
+  return { ok: errors.length === 0, errors, warnings };
+}
+
+// Fill optional measurements with proportional defaults. Returns { m, assumed:[{key,value,rule}] }
+export function withDefaults(garmentId, raw) {
+  const m = cleanMeasurements(raw);
+  const assumed = [];
+  const set = (k, v, rule) => { if (!(k in m)) { m[k] = Math.round(v * 10) / 10; assumed.push({ key: k, value: m[k], rule }); } };
+  if (garmentId === 'mens-shirt') {
+    set('armholeDepth', m.chest / 6 + 7.5, 'chest ÷ 6 + 7.5');
+    set('shoulderSlope', 5, 'standard male shoulder drop 5 cm');
+    set('backLength', m.shirtLength * 0.58, '58% of shirt length');
+    set('backWidth', Math.min(m.shoulderWidth - 4, m.chest * 0.36 + 2), 'shoulder width − 4 (max chest × 0.36 + 2)');
+    set('frontChestWidth', m.backWidth - 2, 'back width − 2');
+  }
+  return { m, assumed };
+}
