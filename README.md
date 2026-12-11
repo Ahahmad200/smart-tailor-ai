@@ -2,9 +2,14 @@
 
 Digital tailoring and garment pattern drafting. Enter a customer's body measurements, choose a garment and fit, and get a mathematically drafted, actual-size pattern with seam allowances, notches, grainlines, darts/pleats, fold marks, button positions and cutting instructions. Runs entirely in the browser as a static site (GitHub Pages compatible). No server needed.
 
-> **Status: Phases 1–4 + 8–11 foundations are built; the men's shirt is the only garment engine so far.**
-> Other garments are listed in the UI but disabled ("coming in phase N") — they are deliberately not faked.
-> Shirt formulas are **DRAFT**: internally verified by tests, **not yet validated against sample garments**. Make a toile before cutting good fabric. See `tests/VALIDATION.md`.
+> **Status: foundations (phases 1–4, 8–11) plus phase 5 part 1 are built.**
+> **Garment engines available:** men's shirt, men's suit jacket, men's blazer.
+> Everything else is listed in the UI but disabled ("coming in phase N") — it is deliberately not faked.
+> Formulas are **DRAFT**: internally verified by tests, **not yet validated against sample garments**. Make a toile before cutting good fabric. See `tests/VALIDATION.md`.
+>
+> **Honest note on blazer vs suit jacket:** they share one tailored-jacket drafting block (`jacket-pattern-engine.js`). They differ only in styling parameters — blazer: patch pockets, 8 cm lapel, rounder front cutaway; suit jacket: flap pockets + chest welt, 8.5 cm lapel. The coat and waistcoat (rest of phase 5) will get their own blocks.
+>
+> **Not drafted yet for jackets:** centre-back vent, lining, back neck facing, pocket bags, welt/besom pieces.
 
 ## Run it locally
 ES modules need a web server (opening `index.html` by double-click will not work):
@@ -19,7 +24,7 @@ python3 -m http.server 8000      # or: npx serve .
 ```bash
 node tests/run-tests.mjs         # Node 18+; no dependencies
 ```
-53 checks cover: every drafting identity (chest, neckline, shoulder, sleeve cap = armhole + ease, collar lengths…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, geometry sanity (closed outlines, no self-intersection), and export (scale, PDF size, export blocking).
+136 checks cover, for the shirt AND both jackets: every drafting identity (chest/waist/hip = body + ease, neckline, shoulder, side-seam lengths, sleeve cap = armhole + ease, collar lengths, shared back-side seam, facing = front edges…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, robustness across small/large/athletic/stout bodies, geometry sanity (closed outlines, no self-intersection, seam-allowance loop removal), and export (scale, PDF size, export blocking when a check fails).
 
 ## Project structure
 ```
@@ -28,8 +33,11 @@ engines/
   geometry.js                 points, Béziers, arc length, polygon offset (seam allowance), solvers
   measurement-engine.js       measurement definitions, per-garment requirements, fit presets, validation
   piece.js                    pattern-piece model (edges, allowances, notches)
+  common-drafting.js          shared: armhole curve, neckline solver, seam paths
   shirt-pattern-engine.js     men's shirt: yoke, back, front, sleeve, cuff, placket, collar stand, collar, pocket
-  sleeve-pattern-engine.js    one-piece sleeve; cap height is SOLVED so cap = armhole + ease
+  jacket-pattern-engine.js    men's tailored jacket block: back, side panel, front (lapel, dart, pockets), facing, collar, pockets
+  blazer-pattern-engine.js    blazer = jacket block with blazer styling
+  sleeve-pattern-engine.js    one-piece shirt sleeve + two-piece (top/under) jacket sleeve; cap height SOLVED so cap = armhole + ease
 patterns/
   pattern-annotations.js      piece -> drawing primitives (cut/stitch lines, grain, notches, dims, fold…)
   pattern-renderer.js         sheet layout + SVG output
@@ -60,4 +68,4 @@ Then on GitHub: **Settings → Pages → Build and deployment → Source: Deploy
 Customers and projects are stored in the browser's `localStorage` on that device only. For multi-device accounts, replace the functions in `storage.js` with Supabase calls (optional; the rest of the app does not change).
 
 ## Roadmap (per the brief)
-Phase 5 men's blazer / jacket / coat / waistcoat · 6 women's garments (bust darts etc.) · 7 trousers & shorts · 12 full validation against real garments · optional Supabase sync.
+Phase 5 (rest) men's coat / waistcoat, jacket vent + lining · 6 women's garments (bust darts etc.) · 7 trousers & shorts · 12 full validation against real garments · optional Supabase sync.
