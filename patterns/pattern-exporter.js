@@ -13,10 +13,9 @@ export function assertExportable(result) {
   if (!result || !result.ok) problems.push('The pattern has validation errors.');
   else {
     if (!result.pieces || !result.pieces.length) problems.push('No pattern pieces were generated.');
-    const c = result.checks || {};
-    if (Math.abs(c.chestGarment - c.chestExpected) > 0.05) problems.push('Chest width check failed.');
-    if (Math.abs(c.capLength - c.capTarget) > 0.05) problems.push('Sleeve-cap length check failed.');
-    if (Math.abs(c.neckHalfActual - c.neckHalfTarget) > 0.05) problems.push('Neckline length check failed.');
+    const list = result.checkList || [];
+    if (!list.length) problems.push('No drafting checks are available for this pattern.');
+    for (const c of list) if (!(Math.abs(c.actual - c.expected) <= (c.tol ?? 0.05))) problems.push(`Check failed: ${c.label}.`);
   }
   if (problems.length) throw new Error('Export blocked: ' + problems.join(' '));
 }

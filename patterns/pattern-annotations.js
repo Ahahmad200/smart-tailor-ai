@@ -109,6 +109,11 @@ export function buildPieceScene(piece, opts) {
 
   // construction marks
   for (const m of piece.marks || []) {
+    if (m.pts) {   // polyline mark: darts, patch-pocket outlines
+      prims.push(poly(m.pts, { stroke: COLORS.stitch, w: 0.03, dash: m.style === 'dash' ? [0.3, 0.2] : undefined }));
+      if (m.label) { const q = m.pts[0]; prims.push(text(q.x + 0.4, q.y - 0.4, m.label, { size: 0.32, anchor: 'start', fill: COLORS.mark })); }
+      continue;
+    }
     prims.push(poly([m.a, m.b], { stroke: COLORS.mark, w: 0.02, dash: m.style === 'dash' ? [0.3, 0.2] : undefined }));
     if (m.label) {
       const mid = P((m.a.x + m.b.x) / 2, (m.a.y + m.b.y) / 2);
