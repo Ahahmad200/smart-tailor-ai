@@ -5,9 +5,12 @@
 import { draftMensShirt } from '../engines/shirt-pattern-engine.js';
 import { validate, resolveEase, FIT_PRESETS } from '../engines/measurement-engine.js';
 import { isClosed, outline } from '../engines/piece.js';
-import { selfIntersects, signedArea, pathLength, bbox } from '../engines/geometry.js';
+import { selfIntersects, signedArea, pathLength, bbox, removeLoops, P } from '../engines/geometry.js';
 import { exportSVG, exportPDF, assertExportable } from '../patterns/pattern-exporter.js';
-import { SHIRT_SAMPLE } from './sample-measurements.js';
+import { SHIRT_SAMPLE, JACKET_SAMPLE } from './sample-measurements.js';
+import { draftMensSuitJacket } from '../engines/jacket-pattern-engine.js';
+import { draftMensBlazer } from '../engines/blazer-pattern-engine.js';
+import { JACKET_PRESETS } from '../engines/measurement-engine.js';
 
 let pass = 0, fail = 0;
 const t = (name, fn) => { try { fn(); pass++; console.log('  ok   ' + name); } catch (e) { fail++; console.log('  FAIL ' + name + '\n       ' + e.message); } };
@@ -79,7 +82,66 @@ t('SVG contains calibration square and all piece ids', () => { const s = exportS
 t('PDF export builds a valid-looking file (tiled A4)', () => { const p = exportPDF(r, { paper: 'a4' }); ok(p.startsWith('%PDF-1.4') && p.trim().endsWith('%%EOF')); ok((p.match(/\/Type \/Page /g) || []).length >= 4); });
 t('PDF page size is exactly A4 (595.28 x 841.89 pt)', () => { const p = exportPDF(r, { paper: 'a4' }); ok(/MediaBox \[0 0 595\.28 841\.89\]/.test(p)); });
 t('export is blocked for invalid patterns', () => { let blocked = false; try { exportSVG({ ok: false }); } catch (e) { blocked = /Export blocked/.test(e.message); } ok(blocked); });
-t('export is blocked if a check fails', () => { const bad = clone(r); bad.checks.capLength += 1; let blocked = false; try { assertExportable(bad); } catch (e) { blocked = true; } ok(blocked); });
+t('export is blocked if a check fails', () => { const bad = clone(r); bad.checkList[3].actual += 1; let blocked = false; try { assertExportable(bad); } catch (e) { blocked = true; } ok(blocked); });
+
+// =====================================================================================================
+// Men's jacket engines (suit jacket + blazer share the tailored block)
+// =====================================================================================================
+const JE = JACKET_PRESETS.regular;
+for (const [label, fn, gid] of [['suit jacket', draftMensSuitJacket, 'mens-suit-jacket'], ['blazer', draftMensBlazer, 'mens-blazer']]) {
+  console.log(`Men's ${label} — sample set (chest 100, regular fit)`);
+  const j = fn(JACKET_SAMPLE);
+  t(`${label}: drafts without errors`, () => ok(j.ok, JSON.stringify(j.errors)));
+  t(`${label}: every built-in drafting check passes`, () => j.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)));
+  t(`${label}: chest = body + ease`, () => eq(j.checks.chestGarment, (JACKET_SAMPLE.chest + JE.chest) / 2, 0.01));
+  t(`${label}: waist = body + ease (back + side + front − dart)`, () => eq(j.checks.waistGarment, (JACKET_SAMPLE.waist + JE.waist) / 2, 0.01));
+  t(`${label}: hip = body + ease`, () => eq(j.checks.hipGarment, (JACKET_SAMPLE.hip + JE.hip) / 2, 0.01));
+  t(`${label}: back-side seam is identical on back and side panel`, () => {
+    const lenOf = (p, n) => pathLength(p.edges.find((e) => e.name === n).segs);
+    const back = j.pieces.find((p) => p.id === 'back'), sid = j.pieces.find((p) => p.id === 'side');
+    eq(lenOf(back, 'back-side-seam'), lenOf(sid, 'back-side-seam'), 1e-6);
+  });
+  t(`${label}: facing outer edges equal the front's (same lengths)`, () => {
+    const lenOf = (p, n) => pathLength(p.edges.find((e) => e.name === n).segs);
+    const fr = j.pieces.find((p) => p.id === 'front'), fc = j.pieces.find((p) => p.id === 'front-facing');
+    for (const n of ['neck', 'gorge', 'lapel-top', 'lapel-edge', 'front-edge']) eq(lenOf(fr, n), lenOf(fc, n), 1e-6, n);
+  });
+  t(`${label}: top + under sleeve cap = armhole + cap ease`, () => eq(j.checks.capLength, j.checks.armholeTotal + JE.capEase, 0.01));
+  t(`${label}: top + under hem widths add up to wrist + cuff ease, under sleeve ≥ 40% of hem`, () => { const s = j.checks.sleeve; eq(s.topHem + s.underHem, JACKET_SAMPLE.wrist + JE.cuff, 0.01); ok(s.underHem / s.hemWidth >= 0.4, String(s.underHem / s.hemWidth)); });
+  t(`${label}: sleeve hem width = wrist + cuff ease`, () => { const s = j.checks.sleeve; eq(s.hemWidth, JACKET_SAMPLE.wrist + JE.cuff, 0.01); });
+  t(`${label}: sleeve circumference preserved (top + under = bicep + ease)`, () => eq(j.checks.sleeve.topWidth + j.checks.sleeve.underWidth, JACKET_SAMPLE.bicep + JE.bicep, 0.01));
+  t(`${label}: every outline closed, no self-intersection`, () => j.pieces.forEach((p) => { ok(isClosed(p), p.id + ' open'); const o = outline(p, { sa: 1, hemSa: 3.5 }); ok(!selfIntersects(o.stitch), p.id + ' stitch'); ok(!selfIntersects(o.cut), p.id + ' cut'); }));
+  t(`${label}: piece set matches the pocket style`, () => { const ids = j.pieces.map((p) => p.id); ['back', 'side', 'front', 'front-facing', 'collar', 'top-sleeve', 'under-sleeve'].forEach((i) => ok(ids.includes(i), i)); ok(gid === 'mens-blazer' ? ids.includes('patch-pocket') && !ids.includes('pocket-flap') : ids.includes('pocket-flap') && !ids.includes('patch-pocket')); });
+
+  const jsig = (res) => res.pieces.map((p) => outline(p, { sa: 1, hemSa: 3.5 }).stitch.map((q) => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(';')).join('|');
+  const jbase = jsig(j);
+  for (const [k, d] of Object.entries({ chest: 6, waist: 6, hip: 6, neck: 2, shoulderWidth: 2, jacketLength: 4, backLength: 2, sleeveLength: 3, bicep: 3, wrist: 1.5, backWidth: -2, frontChestWidth: -2, armholeDepth: 1.5, shoulderSlope: 1, elbow: 1 }))
+    t(`${label}: changing ${k} changes the pattern`, () => { const m = clone(JACKET_SAMPLE); m[k] += d; const x = fn(m); ok(x.ok, JSON.stringify(x.errors)); ok(jsig(x) !== jbase, k + ' has no effect'); });
+
+  t(`${label}: slim < regular < relaxed < loose chest`, () => { const w = ['slim', 'regular', 'relaxed', 'loose'].map((f) => fn(JACKET_SAMPLE, { fit: f }).checks.chestGarment); ok(w[0] < w[1] && w[1] < w[2] && w[2] < w[3], w.join()); });
+  t(`${label}: sleeve cap identity holds for every fit`, () => ['slim', 'regular', 'relaxed', 'loose'].forEach((f) => { const x = fn(JACKET_SAMPLE, { fit: f }); eq(x.checks.capLength, x.checks.armholeTotal + JACKET_PRESETS[f].capEase, 0.01, f); }));
+  t(`${label}: lapel width option changes the front`, () => { const a = fn(JACKET_SAMPLE, { lapelWidth: 7 }), b = fn(JACKET_SAMPLE, { lapelWidth: 10 }); ok(jsig(a) !== jsig(b)); });
+  t(`${label}: jacket length adjustment lengthens it`, () => eq(fn(JACKET_SAMPLE, { lengthAdjust: 4 }).checks.yHem - j.checks.yHem, 4, 0.001));
+  t(`${label}: seam allowance changes the cutting line only`, () => { const o1 = outline(j.pieces[0], { sa: 1, hemSa: 3.5 }), o2 = outline(j.pieces[0], { sa: 2, hemSa: 3.5 }); eq(signedArea(o1.stitch), signedArea(o2.stitch), 1e-6); ok(Math.abs(signedArea(o2.cut)) > Math.abs(signedArea(o1.cut))); });
+
+  t(`${label}: rejects missing jacket length`, () => { const m = clone(JACKET_SAMPLE); delete m.jacketLength; ok(!fn(m).ok); });
+  t(`${label}: rejects jacket that does not cover the hip`, () => { const m = clone(JACKET_SAMPLE); m.jacketLength = 55; ok(!fn(m).ok); });
+  t(`${label}: rejects wrist larger than bicep`, () => { const m = clone(JACKET_SAMPLE); m.wrist = 28; m.bicep = 25; ok(!fn(m).ok); });
+  t(`${label}: export works and is gated by its checks`, () => { ok(exportSVG(j).includes('data-piece="front-facing"')); ok(exportPDF(j, { paper: 'a3' }).startsWith('%PDF')); const bad = clone(j); bad.checkList[0].actual += 1; let b = false; try { assertExportable(bad); } catch (e) { b = true; } ok(b); });
+
+  for (const [name, m] of Object.entries({
+    small: { chest: 84, waist: 70, hip: 88, neck: 34, shoulderWidth: 40, backLength: 40, jacketLength: 68, sleeveLength: 58, bicep: 26, wrist: 15 },
+    large: { chest: 124, waist: 118, hip: 124, neck: 46, shoulderWidth: 52, backLength: 48, jacketLength: 80, sleeveLength: 68, bicep: 40, wrist: 20 },
+    athletic: { chest: 108, waist: 82, hip: 100, neck: 41, shoulderWidth: 50, backLength: 46, jacketLength: 76, sleeveLength: 66, bicep: 38, wrist: 18 },
+    stout: { chest: 110, waist: 112, hip: 112, neck: 43, shoulderWidth: 48, backLength: 46, jacketLength: 76, sleeveLength: 64, bicep: 36, wrist: 18 },
+  })) t(`${label}: ${name} body drafts cleanly`, () => { const x = fn(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 3.5 }).cut), p.id); }); });
+}
+
+console.log('Geometry: seam-allowance loop removal');
+t('removeLoops removes a small bow-tie loop and keeps a clean polygon', () => {
+  const loop = [P(0, 0), P(10, 0), P(10, 10), P(6, 10), P(4, 12), P(6, 12), P(4, 10), P(0, 10)];
+  ok(selfIntersects(loop)); const fixed = removeLoops(loop); ok(!selfIntersects(fixed)); ok(fixed.length < loop.length + 1);
+});
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

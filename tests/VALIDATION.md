@@ -1,7 +1,7 @@
 # Validation status
 
 ## What IS verified (automated: `node tests/run-tests.mjs`)
-Internal consistency of the men's shirt engine for chest 100 / regular fit and two other body sizes:
+Internal consistency of the men's shirt engine (chest 100 / regular fit and other body sizes), and of the men's suit jacket and blazer engines (chest 100 plus small, large, athletic and stout bodies):
 - Garment chest width = body chest + fit ease; waist and hip follow body + ease.
 - Neckline length = (neck + ease) / 2 (neck width is solved numerically, not guessed).
 - Front and back shoulder seams are equal length.
@@ -9,9 +9,12 @@ Internal consistency of the men's shirt engine for chest 100 / regular fit and t
 - Collar stand length = neckline + 1.5 cm overlap; collar leaf neck edge = stand upper edge.
 - Every measurement entered changes the pattern; impossible/missing measurements are rejected.
 - Outlines are closed and do not self-intersect; PDF/SVG exports keep 1 unit = 1 cm.
+- Jackets: chest, waist (back + side panel + front − dart) and hip equal body + ease; the back-side seam is the very same path on both pieces; side seams of back panel and front are equal; the facing shares the front's outer edges; top + under sleeve cap length = armhole + cap ease; top and under sleeve circumference add up to bicep + ease (and wrist + cuff ease at the hem); top/under seams differ by ≤ 2 cm (a deliberate elbow ease).
 
 ## What is NOT yet verified (required before calling anything "ready for professional cutting")
 - The proportional constants (armhole curve control points, shoulder slope, cap shape, yoke depth, tail curve, collar shape) have not been compared with an established published shirt block or with sample garments.
+- Jacket-specific constants: lapel geometry (break point, roll line, notch and peak positions), collar spring (0.6 rad), waist-suppression split (CB 20 % / side seams 50 % / dart 28 %), under-sleeve split ratio and cap shape, front cutaway, jacket ease presets. These are plausible tailoring proportions, not validated ones.
+- Not drafted at all yet: centre-back vent, lining, back neck facing, pocket bags, besom/welt pieces.
 - No physical toile has been made and fitted.
 
 ## Validation procedure
@@ -19,6 +22,6 @@ Internal consistency of the men's shirt engine for chest 100 / regular fit and t
 2. Cut a toile in plain cotton; assemble with the printed seam allowances.
 3. Fit on the customer / a dress form. Record deviations at: neck, shoulder tip, armhole, chest, sleeve cap, sleeve length, cuff.
 4. Measure a well-fitting reference shirt and compare with the pattern's stitched lengths.
-5. Adjust constants in `engines/shirt-pattern-engine.js`, add a test with the reference shirt's measurements and the expected results, and only then update this file with the sign-off date and reviewer.
+5. Adjust constants in `engines/shirt-pattern-engine.js` / `engines/jacket-pattern-engine.js`, add a test with the reference shirt's measurements and the expected results, and only then update this file with the sign-off date and reviewer.
 
 Sign-off: _not yet signed off_
