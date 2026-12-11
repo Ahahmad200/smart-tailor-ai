@@ -1,0 +1,5 @@
+// Sample measurement set used by the tests (adult male, chest 100).
+export const SHIRT_SAMPLE = {
+  chest: 100, waist: 86, hip: 102, neck: 38, shoulderWidth: 46, backWidth: 38, frontChestWidth: 36,
+  armholeDepth: 24, shoulderSlope: 5, backLength: 44, shirtLength: 74, sleeveLength: 64, bicep: 33, elbow: 27, wrist: 17,
+};
