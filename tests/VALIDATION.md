@@ -28,3 +28,6 @@ Sign-off: _not yet signed off_
 
 ## Waistcoat — unvalidated constants (DRAFT)
 Shoulder cut-in 2 cm · armhole deepening · V-neck depth (armhole depth − 3 cm) · pointed-hem drop 3.5 cm · suppression split (30% CB seam / 30% front dart / remainder side seams) · button spacing (even, from V point + 1.5 cm to hem point − 8 cm) · welt-pocket position. Identities (chest/waist/hip, side seams equal, neck, shoulder) are tested; fit on a real body is not.
+
+## Men's coat — unvalidated constants (DRAFT)
+Coat ease table (regular: chest 22, waist 26, hip 22, bicep 17) · hem sweep 1.2 cm per side seam · button stand 3 cm · lapel 9.5 cm · collar 7.5 cm · button spacing 11.5 cm (squeezed on short coats) · vent 30 x 4 cm, underlap on the wearer's LEFT back (convention, may differ by house style) · pocket flap 18 cm at waist + 15 cm · wide facing · sleeve top/under seam tolerance 3 cm (fuller than jackets). No lining, pocket bags or back neck facing yet.

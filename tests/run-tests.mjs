@@ -7,9 +7,10 @@ import { validate, resolveEase, FIT_PRESETS } from '../engines/measurement-engin
 import { isClosed, outline } from '../engines/piece.js';
 import { selfIntersects, signedArea, pathLength, bbox, removeLoops, P } from '../engines/geometry.js';
 import { exportSVG, exportPDF, assertExportable } from '../patterns/pattern-exporter.js';
-import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE } from './sample-measurements.js';
+import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE, COAT_SAMPLE } from './sample-measurements.js';
 import { draftMensWaistcoat } from '../engines/waistcoat-pattern-engine.js';
-import { WAISTCOAT_PRESETS } from '../engines/measurement-engine.js';
+import { WAISTCOAT_PRESETS, COAT_PRESETS } from '../engines/measurement-engine.js';
+import { draftMensCoat } from '../engines/coat-pattern-engine.js';
 import { draftMensSuitJacket } from '../engines/jacket-pattern-engine.js';
 import { draftMensBlazer } from '../engines/blazer-pattern-engine.js';
 import { JACKET_PRESETS } from '../engines/measurement-engine.js';
@@ -173,6 +174,47 @@ for (const [name, m] of Object.entries({
   athletic: { chest: 108, waist: 82, hip: 100, neck: 41, shoulderWidth: 50, backLength: 46, waistcoatLength: 60 },
   stout: { chest: 110, waist: 112, hip: 112, neck: 43, shoulderWidth: 48, backLength: 46, waistcoatLength: 60 },
 })) t(`waistcoat: ${name} body drafts cleanly`, () => { const x = draftMensWaistcoat(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 1.5 }).cut), p.id); }); });
+
+// =====================================================================================================
+// Coat engine (own block)
+console.log("Men's coat — sample set (chest 100, regular fit, 105 cm long)");
+const CE = COAT_PRESETS.regular;
+const co = draftMensCoat(COAT_SAMPLE);
+const csig = (res) => res.pieces.map((p) => outline(p, { sa: 1, hemSa: 4 }).stitch.map((q) => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(';')).join('|');
+const cbase = csig(co);
+t('coat: drafts without errors', () => ok(co.ok, JSON.stringify(co.errors)));
+t('coat: every built-in drafting check passes', () => co.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)));
+t('coat: chest / waist / hip = body + coat ease', () => { eq(co.checks.chestGarment, (100 + CE.chest) / 2, 0.01); eq(co.checks.waistGarment, (86 + CE.waist) / 2, 0.01); eq(co.checks.hipGarment, (102 + CE.hip) / 2, 0.01); });
+t('coat: roomier than the suit jacket at the chest', () => ok(co.checks.chestGarment > draftMensSuitJacket(JACKET_SAMPLE).checks.chestGarment + 2));
+t('coat: coat length drives the hem (nape + length)', () => eq(co.checks.yHem, 2 + 105, 1e-9));
+t('coat: has a collar, two sleeve pieces, facing, side panel and flap', () => ['collar', 'top-sleeve', 'under-sleeve', 'front-facing', 'side', 'pocket-flap'].forEach((id) => ok(co.pieces.some((p) => p.id === id), id)));
+t('coat: vent makes two back pieces; underlap sticks out by the vent width', () => {
+  const l = co.pieces.find((p) => p.id === 'back-left'), r2 = co.pieces.find((p) => p.id === 'back-right'); ok(l && r2 && !co.pieces.some((p) => p.id === 'back'));
+  const minX = (p) => Math.min(...outline(p, { sa: 0, hemSa: 0 }).stitch.filter((q) => q.y > 100).map((q) => q.x));
+  eq(minX(r2) - minX(l), 4, 0.01, 'underlap width');
+});
+t('coat: no-vent option gives one back with a straight CB seam', () => { const x = draftMensCoat(COAT_SAMPLE, { vent: false }); ok(x.ok); ok(x.pieces.some((p) => p.id === 'back') && !x.pieces.some((p) => /^back-/.test(p.id))); });
+t('coat: vent length option changes the vent opening; too long a vent is limited with a warning', () => { eq(draftMensCoat(COAT_SAMPLE, { ventLength: 35 }).checks.ventOpening, 35, 0.2); const x = draftMensCoat(COAT_SAMPLE, { ventLength: 50 }); ok(x.ok && x.warnings.some((w) => /Vent length was limited/.test(w))); });
+t('coat: 3 buttons by default, option 2 and 4 work, spacing even', () => {
+  const nb = (n) => draftMensCoat(COAT_SAMPLE, { buttons: n }).pieces.find((p) => p.id === 'front').buttons.map((b) => b.p.y);
+  eq(nb(3).length, 3, 0); eq(nb(2).length, 2, 0); const y4 = nb(4); eq(y4.length, 4, 0); for (let i = 2; i < 4; i++) eq(y4[i] - y4[i - 1], y4[1] - y4[0], 1e-6);
+});
+t('coat: lapel width option widens the lapel', () => { const w = (lw) => Math.min(...outline(draftMensCoat(COAT_SAMPLE, { lapelWidth: lw }).pieces.find((p) => p.id === 'front'), { sa: 0, hemSa: 0 }).stitch.map((q) => q.x)); ok(w(12) < w(8) - 1); });
+t('coat: hem sweep widens the hem relative to the hip', () => { const a = draftMensCoat(COAT_SAMPLE, { hemSweep: 0 }), b = draftMensCoat(COAT_SAMPLE, { hemSweep: 2 }); ok(csig(a) !== csig(b)); });
+t('coat: every outline closed, no self-intersection', () => co.pieces.forEach((p) => { ok(isClosed(p), p.id); const o = outline(p, { sa: 1, hemSa: 4 }); ok(!selfIntersects(o.stitch), p.id + ' stitch'); ok(!selfIntersects(o.cut), p.id + ' cut'); }));
+for (const [k, d] of Object.entries({ chest: 6, waist: 6, hip: 6, neck: 2, shoulderWidth: 2, backLength: 2, coatLength: 5, backWidth: -2, frontChestWidth: -2, armholeDepth: 1.5, shoulderSlope: 1, sleeveLength: 3, bicep: 3, wrist: 2, elbow: -1.5 }))
+  t(`coat: changing ${k} changes the pattern`, () => { const m = clone(COAT_SAMPLE); m[k] += d; const x = draftMensCoat(m); ok(x.ok, JSON.stringify(x.errors)); ok(csig(x) !== cbase, k + ' has no effect'); });
+t('coat: slim < regular < relaxed < loose chest', () => { const w = ['slim', 'regular', 'relaxed', 'loose'].map((f) => draftMensCoat(COAT_SAMPLE, { fit: f }).checks.chestGarment); ok(w[0] < w[1] && w[1] < w[2] && w[2] < w[3], w.join()); });
+t('coat: length adjustment lengthens it', () => eq(draftMensCoat(COAT_SAMPLE, { lengthAdjust: 4 }).checks.yHem - co.checks.yHem, 4, 0.001));
+t('coat: rejects missing coat length', () => { const m = clone(COAT_SAMPLE); delete m.coatLength; ok(!draftMensCoat(m).ok); });
+t('coat: rejects a jacket-length "coat"', () => { const m = clone(COAT_SAMPLE); m.coatLength = 66; ok(!draftMensCoat(m).ok); });
+t('coat: export works and is gated by its checks', () => { ok(exportSVG(co).includes('data-piece="front"')); ok(exportPDF(co, { paper: 'a4' }).startsWith('%PDF')); const bad = clone(co); bad.checkList[2].actual += 1; let b = false; try { assertExportable(bad); } catch (e) { b = true; } ok(b); });
+for (const [name, m] of Object.entries({
+  small: { chest: 84, waist: 70, hip: 88, neck: 34, shoulderWidth: 40, backLength: 40, coatLength: 92, sleeveLength: 58, bicep: 27, wrist: 15 },
+  large: { chest: 124, waist: 118, hip: 124, neck: 46, shoulderWidth: 52, backLength: 48, coatLength: 112, sleeveLength: 68, bicep: 40, wrist: 19 },
+  athletic: { chest: 108, waist: 82, hip: 100, neck: 41, shoulderWidth: 50, backLength: 46, coatLength: 108, sleeveLength: 66, bicep: 38, wrist: 18 },
+  stout: { chest: 110, waist: 112, hip: 112, neck: 43, shoulderWidth: 48, backLength: 46, coatLength: 108, sleeveLength: 64, bicep: 36, wrist: 18 },
+})) t(`coat: ${name} body drafts cleanly`, () => { const x = draftMensCoat(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 4 }).cut), p.id); }); });
 
 console.log('Geometry: seam-allowance loop removal');
 t('removeLoops removes a small bow-tie loop and keeps a clean polygon', () => {
