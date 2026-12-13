@@ -1,26 +1,28 @@
 // app.js — SMART TAILOR AI: routing, dashboard, customers, creation form, pattern workspace.
 // Drafting maths lives in /engines, drawing in /patterns. This file only wires UI to them.
 
-import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
+import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, COAT_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
 import { draftMensShirt } from './engines/shirt-pattern-engine.js';
 import { draftMensBlazer } from './engines/blazer-pattern-engine.js';
 import { draftMensSuitJacket } from './engines/jacket-pattern-engine.js';
+import { draftMensCoat } from './engines/coat-pattern-engine.js';
 import { draftMensWaistcoat } from './engines/waistcoat-pattern-engine.js';
 import { layoutScene, pieceSceneStandalone, sceneToSVG } from './patterns/pattern-renderer.js';
 import { exportSVG, exportPieceSVG, exportPDF, download, printSVG } from './patterns/pattern-exporter.js';
 import { customers, projects, storageWorks } from './storage.js';
 import { diagramSVG } from './assets/measurement-diagrams.js';
 
-const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat };   // add new garment engines here
+const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat, 'mens-coat': draftMensCoat };   // add new garment engines here
 
 // Garment-specific controls shown in the form and the workspace. `def` is the engine default (used when blank).
 const GARMENT_FIELDS = {
   'mens-shirt': { lengthLabel: 'Shirt length', extra: [{ k: 'pleat', label: 'Back box pleat (cm each side)', step: 0.5, def: 3 }, { k: 'pocket', type: 'check', label: 'Breast pocket' }] },
   'mens-blazer': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8 }, { k: 'chestPocket', type: 'check', label: 'Chest patch pocket' }] },
   'mens-suit-jacket': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8.5 }, { k: 'chestPocket', type: 'check', label: 'Chest welt pocket' }] },
+  'mens-coat': { lengthLabel: 'Coat length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 9.5 }, { k: 'buttons', label: 'Buttons (2–4)', step: 1, def: 3 }, { k: 'vent', type: 'check', label: 'Centre-back vent' }] },
   'waistcoat': { lengthLabel: 'Waistcoat length', noSleeve: true, ease: ['chest', 'waist', 'hip', 'shoulder', 'neck'], extra: [{ k: 'buttons', label: 'Buttons (4–7)', step: 1, def: 5 }, { k: 'pocket', type: 'check', label: 'Lower welt pockets' }] },
 };
-const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
+const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-coat' ? COAT_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
 function extraFieldsHTML(d, idp) {
   return (GARMENT_FIELDS[d.garment]?.extra || []).map((f) => f.type === 'check'
     ? `<label class="row" style="align-self:end"><input type="checkbox" data-c="${f.k}" id="${idp}-${f.k}" ${d[f.k] ? 'checked' : ''}> ${f.label}</label>`
@@ -32,10 +34,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
-const slug = (s) => String(s || 'pattern').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pattern';
+const slug = (s) => String(s || 'pattern').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pattern';
 const view = $('#view');
 
-const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true, buttons: '' });
+const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true, vent: true, buttons: '' });
 const state = { draft: blankDraft(), result: null, selected: 'all', tab: 'adjust', view: { x: 0, y: 0, w: 100 }, scene: null };
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -45,7 +47,7 @@ function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined,
 function engineOptions(d) {
   const ease = {};
   for (const [k, v] of Object.entries(d.ease || {})) if (num(v) !== null) ease[k] = num(v);
-  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? 3, pocket: !!d.pocket, chestPocket: !!d.chestPocket, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}), ...(num(d.buttons) !== null ? { buttons: num(d.buttons) } : {}) };
+  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? 3, pocket: !!d.pocket, chestPocket: !!d.chestPocket, vent: d.vent !== false, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}), ...(num(d.buttons) !== null ? { buttons: num(d.buttons) } : {}) };
 }
 function optionErrors(d) {
   const e = [];
@@ -53,7 +55,8 @@ function optionErrors(d) {
   if (sa === null || sa < 0.3 || sa > 3) e.push({ field: 'sa', message: 'Seam allowance must be between 0.3 and 3 cm.' });
   if (hs === null || hs < 0.5 || hs > 6) e.push({ field: 'hemSa', message: 'Hem allowance must be between 0.5 and 6 cm.' });
   if (d.garment === 'mens-shirt' && (pl === null || pl < 0 || pl > 6)) e.push({ field: 'pleat', message: 'Back pleat must be between 0 and 6 cm.' });
-  const nb = num(d.buttons); if (d.garment === 'waistcoat' && d.buttons !== '' && d.buttons != null && (nb === null || nb < 4 || nb > 7 || !Number.isInteger(nb))) e.push({ field: 'buttons', message: 'Buttons must be a whole number from 4 to 7.' });
+  const nb = num(d.buttons), [bLo, bHi] = d.garment === 'mens-coat' ? [2, 4] : [4, 7];
+  if ((d.garment === 'waistcoat' || d.garment === 'mens-coat') && d.buttons !== '' && d.buttons != null && (nb === null || nb < bLo || nb > bHi || !Number.isInteger(nb))) e.push({ field: 'buttons', message: `Buttons must be a whole number from ${bLo} to ${bHi}.` });
   const lw = num(d.lapelWidth); if (d.lapelWidth !== '' && d.lapelWidth != null && (lw === null || lw < 5 || lw > 12)) e.push({ field: 'lapelWidth', message: 'Lapel width must be between 5 and 12 cm.' });
   for (const [k, v] of Object.entries(d.ease || {})) { const n = num(v); if (v !== '' && (n === null || n < 0 || n > 40)) e.push({ field: 'ease-' + k, message: 'Ease must be between 0 and 40 cm.' }); }
   for (const k of ['sleeveWidthAdjust', 'lengthAdjust', 'sleeveLengthAdjust']) { const n = num(d[k]); if (d[k] !== '' && (n === null || n < -15 || n > 15)) e.push({ field: k, message: 'Adjustment must be between −15 and +15 cm.' }); }
