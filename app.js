@@ -1,30 +1,32 @@
 // app.js — SMART TAILOR AI: routing, dashboard, customers, creation form, pattern workspace.
 // Drafting maths lives in /engines, drawing in /patterns. This file only wires UI to them.
 
-import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
+import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
 import { draftMensShirt } from './engines/shirt-pattern-engine.js';
 import { draftMensBlazer } from './engines/blazer-pattern-engine.js';
 import { draftMensSuitJacket } from './engines/jacket-pattern-engine.js';
+import { draftMensWaistcoat } from './engines/waistcoat-pattern-engine.js';
 import { layoutScene, pieceSceneStandalone, sceneToSVG } from './patterns/pattern-renderer.js';
 import { exportSVG, exportPieceSVG, exportPDF, download, printSVG } from './patterns/pattern-exporter.js';
 import { customers, projects, storageWorks } from './storage.js';
 import { diagramSVG } from './assets/measurement-diagrams.js';
 
-const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket };   // add new garment engines here
+const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat };   // add new garment engines here
 
 // Garment-specific controls shown in the form and the workspace. `def` is the engine default (used when blank).
 const GARMENT_FIELDS = {
   'mens-shirt': { lengthLabel: 'Shirt length', extra: [{ k: 'pleat', label: 'Back box pleat (cm each side)', step: 0.5, def: 3 }, { k: 'pocket', type: 'check', label: 'Breast pocket' }] },
   'mens-blazer': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8 }, { k: 'chestPocket', type: 'check', label: 'Chest patch pocket' }] },
   'mens-suit-jacket': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8.5 }, { k: 'chestPocket', type: 'check', label: 'Chest welt pocket' }] },
+  'waistcoat': { lengthLabel: 'Waistcoat length', noSleeve: true, ease: ['chest', 'waist', 'hip', 'shoulder', 'neck'], extra: [{ k: 'buttons', label: 'Buttons (4–7)', step: 1, def: 5 }, { k: 'pocket', type: 'check', label: 'Lower welt pockets' }] },
 };
-const presetsFor = (g) => (g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
+const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
 function extraFieldsHTML(d, idp) {
   return (GARMENT_FIELDS[d.garment]?.extra || []).map((f) => f.type === 'check'
     ? `<label class="row" style="align-self:end"><input type="checkbox" data-c="${f.k}" id="${idp}-${f.k}" ${d[f.k] ? 'checked' : ''}> ${f.label}</label>`
     : `<div class="field" data-field="${f.k}"><label for="${idp}-${f.k}">${f.label}</label><input id="${idp}-${f.k}" data-o="${f.k}" type="number" step="${f.step}" value="${esc(d[f.k] === '' || d[f.k] == null ? f.def : d[f.k])}"><span class="msg" data-msg="${f.k}"></span></div>`).join('');
 }
-function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = 3; }
+function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = 3; d.buttons = ''; }
 const PX_PER_CM = 96 / 2.54;                           // CSS pixel density (approximate on-screen actual size)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -33,7 +35,7 @@ const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinit
 const slug = (s) => String(s || 'pattern').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pattern';
 const view = $('#view');
 
-const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true });
+const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true, buttons: '' });
 const state = { draft: blankDraft(), result: null, selected: 'all', tab: 'adjust', view: { x: 0, y: 0, w: 100 }, scene: null };
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -43,7 +45,7 @@ function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined,
 function engineOptions(d) {
   const ease = {};
   for (const [k, v] of Object.entries(d.ease || {})) if (num(v) !== null) ease[k] = num(v);
-  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? 3, pocket: !!d.pocket, chestPocket: !!d.chestPocket, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}) };
+  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? 3, pocket: !!d.pocket, chestPocket: !!d.chestPocket, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}), ...(num(d.buttons) !== null ? { buttons: num(d.buttons) } : {}) };
 }
 function optionErrors(d) {
   const e = [];
@@ -51,6 +53,7 @@ function optionErrors(d) {
   if (sa === null || sa < 0.3 || sa > 3) e.push({ field: 'sa', message: 'Seam allowance must be between 0.3 and 3 cm.' });
   if (hs === null || hs < 0.5 || hs > 6) e.push({ field: 'hemSa', message: 'Hem allowance must be between 0.5 and 6 cm.' });
   if (d.garment === 'mens-shirt' && (pl === null || pl < 0 || pl > 6)) e.push({ field: 'pleat', message: 'Back pleat must be between 0 and 6 cm.' });
+  const nb = num(d.buttons); if (d.garment === 'waistcoat' && d.buttons !== '' && d.buttons != null && (nb === null || nb < 4 || nb > 7 || !Number.isInteger(nb))) e.push({ field: 'buttons', message: 'Buttons must be a whole number from 4 to 7.' });
   const lw = num(d.lapelWidth); if (d.lapelWidth !== '' && d.lapelWidth != null && (lw === null || lw < 5 || lw > 12)) e.push({ field: 'lapelWidth', message: 'Lapel width must be between 5 and 12 cm.' });
   for (const [k, v] of Object.entries(d.ease || {})) { const n = num(v); if (v !== '' && (n === null || n < 0 || n > 40)) e.push({ field: 'ease-' + k, message: 'Ease must be between 0 and 40 cm.' }); }
   for (const k of ['sleeveWidthAdjust', 'lengthAdjust', 'sleeveLengthAdjust']) { const n = num(d[k]); if (d[k] !== '' && (n === null || n < -15 || n > 15)) e.push({ field: k, message: 'Adjustment must be between −15 and +15 cm.' }); }
@@ -181,7 +184,7 @@ function garmentOptions(sel) {
 }
 function easeFields(d, prefix = 'e') {
   const PR = presetsFor(d.garment), P = PR[d.fit] || PR.regular;
-  const defs = [['chest', 'Chest ease'], ['waist', 'Waist ease'], ['hip', 'Hip ease'], ['shoulder', 'Shoulder ease (per side)'], ['bicep', 'Sleeve (bicep) ease'], ['cuff', 'Cuff ease'], ['neck', 'Neck ease']];
+  const defs = [['chest', 'Chest ease'], ['waist', 'Waist ease'], ['hip', 'Hip ease'], ['shoulder', 'Shoulder ease (per side)'], ['bicep', 'Sleeve (bicep) ease'], ['cuff', 'Cuff ease'], ['neck', 'Neck ease']].filter(([k]) => !GARMENT_FIELDS[d.garment]?.ease || GARMENT_FIELDS[d.garment].ease.includes(k));
   return defs.map(([k, l]) => `<div class="field" data-field="ease-${k}"><label for="${prefix}-${k}">${l} (cm)</label><input id="${prefix}-${k}" data-e="${k}" type="number" step="0.5" min="0" max="40" value="${esc(d.ease?.[k] ?? '')}" placeholder="${P[k]} (${esc(FIT_NAMES[d.fit] || '')})"><span class="msg" data-msg="ease-${k}"></span></div>`).join('');
 }
 function renderCreate() {
@@ -202,9 +205,9 @@ function renderCreate() {
      <div class="field"><label for="fit">Fitting style</label><select id="fit">${Object.entries(FIT_NAMES).map(([k, v]) => `<option value="${k}" ${k === d.fit ? 'selected' : ''}>${v}</option>`).join('')}</select><span class="hint">Custom fit starts from Regular — set the ease values below.</span></div>
      <div class="field" data-field="sa"><label for="sa">Seam allowance (cm)</label><input id="sa" data-o="sa" type="number" step="0.1" value="${esc(d.sa)}"><span class="msg" data-msg="sa"></span></div>
      <div class="field" data-field="hemSa"><label for="hemSa">Hem allowance (cm)</label><input id="hemSa" data-o="hemSa" type="number" step="0.1" value="${esc(d.hemSa)}"><span class="msg" data-msg="hemSa"></span></div>
-     <div class="field" data-field="sleeveWidthAdjust"><label for="swa">Sleeve width adjust (± cm)</label><input id="swa" data-o="sleeveWidthAdjust" type="number" step="0.5" value="${esc(d.sleeveWidthAdjust)}" placeholder="0"><span class="msg" data-msg="sleeveWidthAdjust"></span></div>
+     ${GARMENT_FIELDS[d.garment]?.noSleeve ? '' : `<div class="field" data-field="sleeveWidthAdjust"><label for="swa">Sleeve width adjust (± cm)</label><input id="swa" data-o="sleeveWidthAdjust" type="number" step="0.5" value="${esc(d.sleeveWidthAdjust)}" placeholder="0"><span class="msg" data-msg="sleeveWidthAdjust"></span></div>`}
      <div class="field" data-field="lengthAdjust"><label for="la">${GARMENT_FIELDS[d.garment]?.lengthLabel || 'Length'} adjust (± cm)</label><input id="la" data-o="lengthAdjust" type="number" step="0.5" value="${esc(d.lengthAdjust)}" placeholder="0"><span class="msg" data-msg="lengthAdjust"></span></div>
-     <div class="field" data-field="sleeveLengthAdjust"><label for="sla">Sleeve length adjust (± cm)</label><input id="sla" data-o="sleeveLengthAdjust" type="number" step="0.5" value="${esc(d.sleeveLengthAdjust)}" placeholder="0"><span class="msg" data-msg="sleeveLengthAdjust"></span></div>
+     ${GARMENT_FIELDS[d.garment]?.noSleeve ? '' : `<div class="field" data-field="sleeveLengthAdjust"><label for="sla">Sleeve length adjust (± cm)</label><input id="sla" data-o="sleeveLengthAdjust" type="number" step="0.5" value="${esc(d.sleeveLengthAdjust)}" placeholder="0"><span class="msg" data-msg="sleeveLengthAdjust"></span></div>`}
      ${extraFieldsHTML(d, 'o')}</div>
      <details style="margin-top:1rem"><summary>Garment ease overrides (blank = use fit preset)</summary><div class="grid g3" style="margin-top:.6rem">${easeFields(d)}</div></details></fieldset>
    <div id="errBox" aria-live="polite"></div>
@@ -327,7 +330,7 @@ function renderAdjust(el) {
   const d = state.draft;
   el.innerHTML = `<form id="adj" class="grid" style="gap:.6rem" novalidate>
     <div class="field"><label for="a-fit">Fitting style</label><select id="a-fit">${Object.entries(FIT_NAMES).map(([k, v]) => `<option value="${k}" ${k === d.fit ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    ${[['sa', 'Seam allowance (cm)', 0.1], ['hemSa', 'Hem allowance (cm)', 0.1], ['sleeveWidthAdjust', 'Sleeve width ± (cm)', 0.5], ['lengthAdjust', (GARMENT_FIELDS[d.garment]?.lengthLabel || 'Length') + ' ± (cm)', 0.5], ['sleeveLengthAdjust', 'Sleeve length ± (cm)', 0.5], ].map(([k, l, st]) => `<div class="field" data-field="${k}"><label for="a-${k}">${l}</label><input id="a-${k}" data-o="${k}" type="number" step="${st}" value="${esc(d[k])}"><span class="msg" data-msg="${k}"></span></div>`).join('')}
+    ${[['sa', 'Seam allowance (cm)', 0.1], ['hemSa', 'Hem allowance (cm)', 0.1], ['sleeveWidthAdjust', 'Sleeve width ± (cm)', 0.5], ['lengthAdjust', (GARMENT_FIELDS[d.garment]?.lengthLabel || 'Length') + ' ± (cm)', 0.5], ['sleeveLengthAdjust', 'Sleeve length ± (cm)', 0.5], ].filter(([k]) => !(GARMENT_FIELDS[d.garment]?.noSleeve && k.startsWith('sleeve'))).map(([k, l, st]) => `<div class="field" data-field="${k}"><label for="a-${k}">${l}</label><input id="a-${k}" data-o="${k}" type="number" step="${st}" value="${esc(d[k])}"><span class="msg" data-msg="${k}"></span></div>`).join('')}
     ${extraFieldsHTML(d, 'a')}
     <details><summary>Ease overrides</summary><div class="grid" style="gap:.5rem;margin-top:.5rem">${easeFields(d, 'ae')}</div></details>
     <div id="adjErr" aria-live="polite"></div></form>`;

@@ -2,12 +2,12 @@
 
 Digital tailoring and garment pattern drafting. Enter a customer's body measurements, choose a garment and fit, and get a mathematically drafted, actual-size pattern with seam allowances, notches, grainlines, darts/pleats, fold marks, button positions and cutting instructions. Runs entirely in the browser as a static site (GitHub Pages compatible). No server needed.
 
-> **Status: foundations (phases 1–4, 8–11) plus phase 5 part 1 are built.**
-> **Garment engines available:** men's shirt, men's suit jacket, men's blazer.
+> **Status: foundations (phases 1–4, 8–11) plus phase 5 parts 1–2 are built.**
+> **Garment engines available:** men's shirt, men's suit jacket, men's blazer, men's waistcoat.
 > Everything else is listed in the UI but disabled ("coming in phase N") — it is deliberately not faked.
 > Formulas are **DRAFT**: internally verified by tests, **not yet validated against sample garments**. Make a toile before cutting good fabric. See `tests/VALIDATION.md`.
 >
-> **Honest note on blazer vs suit jacket:** they share one tailored-jacket drafting block (`jacket-pattern-engine.js`). They differ only in styling parameters — blazer: patch pockets, 8 cm lapel, rounder front cutaway; suit jacket: flap pockets + chest welt, 8.5 cm lapel. The coat and waistcoat (rest of phase 5) will get their own blocks.
+> **Honest note on blazer vs suit jacket:** they share one tailored-jacket drafting block (`jacket-pattern-engine.js`). They differ only in styling parameters — blazer: patch pockets, 8 cm lapel, rounder front cutaway; suit jacket: flap pockets + chest welt, 8.5 cm lapel. The waistcoat has its own block (`waistcoat-pattern-engine.js`: cut-in shoulder, deep armhole, V neck, pointed hem, shaped CB, front darts, welt pockets). The coat is next.
 >
 > **Not drafted yet for jackets:** centre-back vent, lining, back neck facing, pocket bags, welt/besom pieces.
 
@@ -24,7 +24,7 @@ python3 -m http.server 8000      # or: npx serve .
 ```bash
 node tests/run-tests.mjs         # Node 18+; no dependencies
 ```
-136 checks cover, for the shirt AND both jackets: every drafting identity (chest/waist/hip = body + ease, neckline, shoulder, side-seam lengths, sleeve cap = armhole + ease, collar lengths, shared back-side seam, facing = front edges…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, robustness across small/large/athletic/stout bodies, geometry sanity (closed outlines, no self-intersection, seam-allowance loop removal), and export (scale, PDF size, export blocking when a check fails).
+169 checks cover, for the shirt, both jackets AND the waistcoat: every drafting identity (chest/waist/hip = body + ease, neckline, shoulder, side-seam lengths, sleeve cap = armhole + ease, collar lengths, shared back-side seam, facing = front edges…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, robustness across small/large/athletic/stout bodies, geometry sanity (closed outlines, no self-intersection, seam-allowance loop removal), and export (scale, PDF size, export blocking when a check fails).
 
 ## Project structure
 ```
@@ -68,4 +68,8 @@ Then on GitHub: **Settings → Pages → Build and deployment → Source: Deploy
 Customers and projects are stored in the browser's `localStorage` on that device only. For multi-device accounts, replace the functions in `storage.js` with Supabase calls (optional; the rest of the app does not change).
 
 ## Roadmap (per the brief)
-Phase 5 (rest) men's coat / waistcoat, jacket vent + lining · 6 women's garments (bust darts etc.) · 7 trousers & shorts · 12 full validation against real garments · optional Supabase sync.
+Phase 5 (rest) men's coat, jacket vent + lining · 6 women's garments (bust darts etc.) · 7 trousers & shorts · 12 full validation against real garments · optional Supabase sync.
+
+## Before you push to GitHub
+
+Run `npm test` (or `node tests/check-integrity.mjs`). It fails loudly if any `.js` file is empty, an import points at a missing file or name, or a garment is marked available without an engine. An empty file on GitHub is what blanks the whole site.

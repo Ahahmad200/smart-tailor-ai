@@ -1,6 +1,9 @@
 {
   "name": "smart-tailor-ai",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
-  "scripts": { "test": "node tests/run-tests.mjs" }
+  "scripts": {
+    "check": "node tests/check-integrity.mjs",
+    "test": "node tests/check-integrity.mjs && node tests/run-tests.mjs"
+  }
 }
