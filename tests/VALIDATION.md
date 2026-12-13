@@ -25,3 +25,6 @@ Internal consistency of the men's shirt engine (chest 100 / regular fit and othe
 5. Adjust constants in `engines/shirt-pattern-engine.js` / `engines/jacket-pattern-engine.js`, add a test with the reference shirt's measurements and the expected results, and only then update this file with the sign-off date and reviewer.
 
 Sign-off: _not yet signed off_
+
+## Waistcoat — unvalidated constants (DRAFT)
+Shoulder cut-in 2 cm · armhole deepening · V-neck depth (armhole depth − 3 cm) · pointed-hem drop 3.5 cm · suppression split (30% CB seam / 30% front dart / remainder side seams) · button spacing (even, from V point + 1.5 cm to hem point − 8 cm) · welt-pocket position. Identities (chest/waist/hip, side seams equal, neck, shoulder) are tested; fit on a real body is not.

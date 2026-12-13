@@ -9,3 +9,9 @@ export const JACKET_SAMPLE = {
   chest: 100, waist: 86, hip: 102, neck: 38, shoulderWidth: 46, backWidth: 38, frontChestWidth: 36,
   armholeDepth: 24, shoulderSlope: 5, backLength: 44, jacketLength: 74, sleeveLength: 64, bicep: 33, elbow: 27, wrist: 17,
 };
+
+// Waistcoat sample (same man; waistcoat length 58 cm nape to hem).
+export const WAISTCOAT_SAMPLE = {
+  chest: 100, waist: 86, hip: 102, neck: 38, shoulderWidth: 46, backWidth: 38, frontChestWidth: 36,
+  armholeDepth: 24, shoulderSlope: 5, backLength: 44, waistcoatLength: 58,
+};
