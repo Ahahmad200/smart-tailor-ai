@@ -17,6 +17,9 @@ export const MEASUREMENTS = {
   backLength: ['Back length (nape to waist)', 'upper', 30, 60, 'From the nape bone down the centre back to the natural waist.'],
   frontLength: ['Front length', 'upper', 30, 65, 'From the side neck point over the bust/chest down to the waist.'],
   waistcoatLength: ['Waistcoat length (nape to hem)', 'upper', 45, 85, 'From the nape (bone at back of neck) down the centre back to the desired waistcoat hem, normally 12–16 cm below the waist.'],
+  underbust: ['Underbust circumference', 'upper', 55, 130, 'Around the ribcage directly under the bust, tape level (used to size the bust dart; optional).'],
+  bustDepth: ['Bust point depth', 'upper', 18, 36, 'From the side neck point (where the neck meets the shoulder) straight down to the bust point (nipple), optional.'],
+  bustSpan: ['Bust point span', 'upper', 11, 30, 'Distance between the two bust points, straight across (optional).'],
   coatLength: ['Coat length (nape to hem)', 'upper', 75, 140, 'From the nape (bone at back of neck) down the centre back to the desired coat hem: about knee level for an overcoat, mid-thigh for a short coat.'],
   jacketLength: ['Jacket length', 'upper', 55, 100, 'From the nape down the centre back to the desired jacket hem.'],
   shirtLength: ['Shirt length', 'upper', 50, 100, 'From the nape down the centre back to the desired shirt hem.'],
@@ -46,7 +49,12 @@ export const GARMENTS = {
     opt: ['backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'backLength', 'elbow'],
     defaults: { sa: 1.0, hemSa: 1.5 },
   },
-  'womens-shirt': { name: "Women's shirt", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'womens-shirt': {
+    name: "Women's shirt", category: 'upper', available: true, phase: 6,
+    req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'shirtLength', 'sleeveLength', 'bicep', 'wrist'],
+    opt: ['underbust', 'bustDepth', 'bustSpan', 'backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'elbow'],
+    defaults: { sa: 1.0, hemSa: 1.5 },
+  },
   'mens-blazer': {
     name: "Men's blazer", category: 'upper', available: true, phase: 5,
     req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'jacketLength', 'sleeveLength', 'bicep', 'wrist'],
@@ -96,6 +104,13 @@ export const JACKET_PRESETS = {
   regular: { chest: 16, waist: 18, hip: 12, armholeDepth: 3.0, shoulder: 1.0, bicep: 12, cuff: 6.0, neck: 2.0, capEase: 4.0 },
   relaxed: { chest: 22, waist: 26, hip: 18, armholeDepth: 4.0, shoulder: 1.3, bicep: 15, cuff: 7.0, neck: 2.5, capEase: 4.5 },
   loose:   { chest: 28, waist: 32, hip: 24, armholeDepth: 5.0, shoulder: 1.6, bicep: 18, cuff: 8.0, neck: 3.0, capEase: 5.0 },
+};
+// Women's shirt ease: total ease in cm added to the body measurement (bust, waist, hip).
+export const WOMENS_SHIRT_PRESETS = {
+  slim:    { chest: 6,  waist: 8,  hip: 6,  armholeDepth: 1.0, shoulder: 0,   bicep: 4,  cuff: 2.5, neck: 1.0, capEase: 2.0 },
+  regular: { chest: 10, waist: 14, hip: 10, armholeDepth: 1.5, shoulder: 0.3, bicep: 7,  cuff: 3.5, neck: 1.5, capEase: 2.5 },
+  relaxed: { chest: 16, waist: 20, hip: 16, armholeDepth: 2.5, shoulder: 0.8, bicep: 10, cuff: 4.5, neck: 2.0, capEase: 3.0 },
+  loose:   { chest: 22, waist: 26, hip: 22, armholeDepth: 3.5, shoulder: 1.2, bicep: 14, cuff: 5.5, neck: 2.5, capEase: 3.5 },
 };
 // Coat ease: worn over a jacket, so more than JACKET_PRESETS. Total ease in cm added to the body measurement.
 export const COAT_PRESETS = {
@@ -187,6 +202,28 @@ export function validate(garmentId, raw) {
     if (m.sleeveLength < 35 + m.shoulderWidth * 0.2) warnings.push('Sleeve length looks short for this shoulder width.');
     if (m.sleeveLength > 75) warnings.push('Sleeve length is unusually long — check the value.');
   }
+  if (garmentId === 'womens-shirt') {
+    if (m.shoulderWidth < m.neck / 2.2 + 10) err('shoulderWidth', 'Shoulder width is too small for this neck size.');
+    if (m.neck > m.chest / 2) err('neck', 'Neck circumference is more than half the bust — check both values.');
+    if (m.bicep > m.chest * 0.55) err('bicep', 'Bicep is too large compared with the bust.');
+    if (m.wrist >= m.bicep) err('wrist', 'Wrist must be smaller than the bicep.');
+    if (has('elbow') && !(m.elbow < m.bicep + 0.01 && m.elbow > m.wrist)) err('elbow', 'Elbow must be between wrist and bicep.');
+    if (m.waist > m.chest + 30) err('waist', 'Waist is far larger than the bust — check both values.');
+    if (m.hip < m.waist - 25) err('hip', 'Hip is far smaller than the waist — check both values.');
+    if (m.shirtLength < m.backLength + 12) err('shirtLength', 'Shirt length must be at least 12 cm longer than the back length (nape to waist) so the shirt covers the hip.');
+    if (m.backLength < 33 || m.backLength > 50) warnings.push('Back length (nape to waist) is unusual for an adult — check the value.');
+    if (has('underbust') && m.underbust >= m.chest) err('underbust', 'Underbust must be smaller than the bust.');
+    if (has('underbust') && m.chest - m.underbust > 30) err('underbust', 'Bust is more than 30 cm larger than the underbust — check both values.');
+    if (has('bustSpan') && m.bustSpan > m.chest * 0.28) err('bustSpan', 'Bust point span is too wide for this bust.');
+    if (has('bustDepth') && has('armholeDepth') && m.bustDepth < m.armholeDepth - 3) err('bustDepth', 'Bust point cannot be much higher than the armhole depth — check both values.');
+    if (has('bustDepth') && m.bustDepth > m.backLength - 2) err('bustDepth', 'Bust point is too low for this back length.');
+    if (has('backWidth') && m.backWidth > m.shoulderWidth) err('backWidth', 'Back width cannot exceed shoulder width.');
+    if (has('backWidth') && m.backWidth > m.chest / 2) err('backWidth', 'Back width cannot exceed half the bust.');
+    if (has('frontChestWidth') && m.frontChestWidth > m.chest / 2) err('frontChestWidth', 'Front chest width cannot exceed half the bust.');
+    if (has('armholeDepth') && m.armholeDepth > m.backLength - 8) err('armholeDepth', 'Armhole depth leaves no room above the waist.');
+    if (m.sleeveLength < 35 + m.shoulderWidth * 0.2) warnings.push('Sleeve length looks short for this shoulder width.');
+    if (m.sleeveLength > 75) warnings.push('Sleeve length is unusually long — check the value.');
+  }
   if (garmentId === 'mens-coat') {
     if (m.shoulderWidth < m.neck / 2.2 + 12) err('shoulderWidth', 'Shoulder width is too small for this neck size.');
     if (m.neck > m.chest / 2) err('neck', 'Neck circumference is more than half the chest — check both values.');
@@ -232,6 +269,15 @@ export function withDefaults(garmentId, raw) {
     if (garmentId === 'mens-shirt') set('backLength', m.shirtLength * 0.58, '58% of shirt length');
     set('backWidth', Math.min(m.shoulderWidth - 4, m.chest * 0.36 + 2), 'shoulder width − 4 (max chest × 0.36 + 2)');
     set('frontChestWidth', m.backWidth - 2, 'back width − 2');
+  }
+  if (garmentId === 'womens-shirt') {
+    set('armholeDepth', m.chest / 6 + 6.5, 'bust ÷ 6 + 6.5');
+    set('shoulderSlope', 4.5, 'standard female shoulder drop 4.5 cm');
+    set('backWidth', Math.min(m.shoulderWidth - 3.5, m.chest * 0.36 + 1), 'shoulder width − 3.5 (max bust × 0.36 + 1)');
+    set('frontChestWidth', m.backWidth - 2, 'back width − 2');
+    set('underbust', m.chest - 14, 'bust − 14 (about a B cup)');
+    set('bustDepth', m.armholeDepth + 3.5, 'armhole depth + 3.5');
+    set('bustSpan', m.chest * 0.2, 'bust × 0.20');
   }
   return { m, assumed };
 }
