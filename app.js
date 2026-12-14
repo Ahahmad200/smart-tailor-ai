@@ -66,7 +66,12 @@ function optionErrors(d) {
 }
 function runEngine() {
   const d = state.draft, eng = ENGINES[d.garment];
-  if (!eng) return { ok: false, errors: [{ field: null, message: `${GARMENTS[d.garment]?.name || d.garment} is not built yet.` }], warnings: [] };
+  if (!eng) {
+    const g = GARMENTS[d.garment], name = g?.name || d.garment;
+    // Listed as available but no engine registered = a stale cached copy of app.js, not a missing feature.
+    const msg = g?.available ? `${name} is available, but this page is running an out-of-date copy of the app. Hard-refresh (Ctrl+Shift+R, or Cmd+Shift+R on Mac) to load the latest version.` : `${name} is not built yet.`;
+    return { ok: false, errors: [{ field: null, message: msg }], warnings: [] };
+  }
   const oe = optionErrors(d);
   if (oe.length) return { ok: false, errors: oe, warnings: [] };
   const res = eng(d.m, engineOptions(d));
@@ -184,7 +189,7 @@ function renderCustomerEditor(id) {
 
 // ---------------------------------------------------------------- create
 function garmentOptions(sel) {
-  const grp = (cat, label) => `<optgroup label="${label}">${Object.entries(GARMENTS).filter(([, g]) => g.category === cat).map(([id, g]) => `<option value="${id}" ${id === sel ? 'selected' : ''} ${g.available ? '' : 'disabled'}>${esc(g.name)}${g.available ? '' : ' — coming in phase ' + g.phase}</option>`).join('')}</optgroup>`;
+  const grp = (cat, label) => `<optgroup label="${label}">${Object.entries(GARMENTS).filter(([, g]) => g.category === cat).map(([id, g]) => `<option value="${id}" ${id === sel ? 'selected' : ''} ${g.available && ENGINES[id] ? '' : 'disabled'}>${esc(g.name)}${g.available ? '' : ' — coming in phase ' + g.phase}</option>`).join('')}</optgroup>`;
   return grp('upper', 'Upper-body garments') + grp('lower', 'Lower-body garments');
 }
 function easeFields(d, prefix = 'e') {
