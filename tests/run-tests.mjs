@@ -7,10 +7,12 @@ import { validate, resolveEase, FIT_PRESETS } from '../engines/measurement-engin
 import { isClosed, outline } from '../engines/piece.js';
 import { selfIntersects, signedArea, pathLength, bbox, removeLoops, P } from '../engines/geometry.js';
 import { exportSVG, exportPDF, assertExportable } from '../patterns/pattern-exporter.js';
-import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE, COAT_SAMPLE } from './sample-measurements.js';
+import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE, COAT_SAMPLE, WOMENS_SHIRT_SAMPLE } from './sample-measurements.js';
 import { draftMensWaistcoat } from '../engines/waistcoat-pattern-engine.js';
 import { WAISTCOAT_PRESETS, COAT_PRESETS } from '../engines/measurement-engine.js';
 import { draftMensCoat } from '../engines/coat-pattern-engine.js';
+import { draftWomensShirt } from '../engines/womens-shirt-pattern-engine.js';
+import { WOMENS_SHIRT_PRESETS } from '../engines/measurement-engine.js';
 import { draftMensSuitJacket } from '../engines/jacket-pattern-engine.js';
 import { draftMensBlazer } from '../engines/blazer-pattern-engine.js';
 import { JACKET_PRESETS } from '../engines/measurement-engine.js';
@@ -215,6 +217,38 @@ for (const [name, m] of Object.entries({
   athletic: { chest: 108, waist: 82, hip: 100, neck: 41, shoulderWidth: 50, backLength: 46, coatLength: 108, sleeveLength: 66, bicep: 38, wrist: 18 },
   stout: { chest: 110, waist: 112, hip: 112, neck: 43, shoulderWidth: 48, backLength: 46, coatLength: 108, sleeveLength: 64, bicep: 36, wrist: 18 },
 })) t(`coat: ${name} body drafts cleanly`, () => { const x = draftMensCoat(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 4 }).cut), p.id); }); });
+
+// =====================================================================================================
+// Women's shirt engine (own block, bust dart)
+console.log("Women's shirt — sample set (bust 92, regular fit)");
+const WSE = WOMENS_SHIRT_PRESETS.regular;
+const ws = draftWomensShirt(WOMENS_SHIRT_SAMPLE);
+const wssig = (res) => res.pieces.map((p) => outline(p, { sa: 1, hemSa: 1.5 }).stitch.map((q) => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(';')).join('|');
+const wsbase = wssig(ws);
+t("women's shirt: drafts without errors", () => ok(ws.ok, JSON.stringify(ws.errors)));
+t("women's shirt: every built-in drafting check passes", () => ws.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)));
+t("women's shirt: bust / waist / hip = body + ease", () => { eq(ws.checks.chestGarment, 92 + WSE.chest, 0.01); eq(ws.checks.waistGarment, 74 + WSE.waist, 0.01); eq(ws.checks.hipGarment, 98 + WSE.hip, 0.01); });
+t("women's shirt: bust dart intake follows bust − underbust (0.45 per cm above 8)", () => eq(ws.checks.dIn, (92 - 76 - 8) * 0.45, 1e-9));
+t("women's shirt: bigger cup (smaller underbust) gives a bigger dart; flat chest gives none", () => { const a = draftWomensShirt({ ...WOMENS_SHIRT_SAMPLE, underbust: 70 }), b = draftWomensShirt({ ...WOMENS_SHIRT_SAMPLE, underbust: 85 }); ok(a.checks.dIn > ws.checks.dIn); ok(b.checks.dIn === 0 && !b.pieces.find((p) => p.id === 'front').edges.some((e) => /^dart/.test(e.name))); });
+t("women's shirt: dart legs equal, opening = intake, hem drops at the side", () => { eq(ws.checks.dartLegDiff, 0, 0.01); eq(ws.checks.dartIntake, ws.checks.dIn, 0.01); ok(ws.checks.vy > 1); });
+t("women's shirt: front is not a copy of the men's block (has dart edges and a waist dart)", () => { const f = ws.pieces.find((p) => p.id === 'front'); ok(f.edges.some((e) => e.name === 'dart-upper') && f.marks.some((mk) => /waist dart/.test(mk.label || ''))); });
+t("women's shirt: bust dart / waist dart options switch off", () => { const x = draftWomensShirt(WOMENS_SHIRT_SAMPLE, { bustDart: false, waistDart: false }); ok(x.ok && x.checks.dIn === 0 && x.checks.fdw === 0); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); });
+t("women's shirt: plain back by default, pleat option adds fold marks", () => { const b0 = ws.pieces.find((p) => p.id === 'back-body'); ok(!b0.marks.some((mk) => /pleat/.test(mk.label || ''))); const b1 = draftWomensShirt(WOMENS_SHIRT_SAMPLE, { pleat: 3 }).pieces.find((p) => p.id === 'back-body'); ok(b1.marks.some((mk) => /pleat/.test(mk.label || ''))); });
+t("women's shirt: no breast pocket by default; option adds it", () => { ok(draftWomensShirt(WOMENS_SHIRT_SAMPLE, { pocket: false }).pieces.every((p) => p.id !== 'pocket')); ok(draftWomensShirt(WOMENS_SHIRT_SAMPLE, { pocket: true }).pieces.some((p) => p.id === 'pocket')); });
+t("women's shirt: every outline closed, no self-intersection", () => ws.pieces.forEach((p) => { ok(isClosed(p), p.id); const o = outline(p, { sa: 1, hemSa: 1.5 }); ok(!selfIntersects(o.stitch), p.id + ' stitch'); ok(!selfIntersects(o.cut), p.id + ' cut'); }));
+for (const [k, d] of Object.entries({ chest: 6, waist: 6, hip: 6, neck: 2, shoulderWidth: 2, backLength: 2, shirtLength: 4, sleeveLength: 3, bicep: 3, wrist: 2, elbow: -1.5, underbust: -4, bustDepth: 2, bustSpan: 2, backWidth: -2, frontChestWidth: -2, armholeDepth: 1.5, shoulderSlope: 1 }))
+  t(`women's shirt: changing ${k} changes the pattern`, () => { const m = clone(WOMENS_SHIRT_SAMPLE); m[k] += d; const x = draftWomensShirt(m); ok(x.ok, JSON.stringify(x.errors)); ok(wssig(x) !== wsbase, k + ' has no effect'); });
+t("women's shirt: slim < regular < relaxed < loose bust", () => { const w = ['slim', 'regular', 'relaxed', 'loose'].map((f) => draftWomensShirt(WOMENS_SHIRT_SAMPLE, { fit: f }).checks.chestGarment); ok(w[0] < w[1] && w[1] < w[2] && w[2] < w[3], w.join()); });
+t("women's shirt: less ease than the men's shirt at the same chest", () => ok(WSE.chest < FIT_PRESETS.regular.chest));
+t("women's shirt: rejects underbust ≥ bust, missing back length, absurd bust span", () => { ok(!draftWomensShirt({ ...WOMENS_SHIRT_SAMPLE, underbust: 95 }).ok); const m = clone(WOMENS_SHIRT_SAMPLE); delete m.backLength; ok(!draftWomensShirt(m).ok); ok(!draftWomensShirt({ ...WOMENS_SHIRT_SAMPLE, bustSpan: 28 }).ok); });
+t("women's shirt: optional bust measurements are defaulted and listed as assumed", () => { const m = clone(WOMENS_SHIRT_SAMPLE); delete m.underbust; delete m.bustDepth; delete m.bustSpan; const x = draftWomensShirt(m); ok(x.ok); ['underbust', 'bustDepth', 'bustSpan'].forEach((k) => ok(x.assumed.some((a) => a.key === k), k)); });
+t("women's shirt: export works and is gated by its checks", () => { ok(exportSVG(ws).includes('data-piece="front"')); ok(exportPDF(ws, { paper: 'a4' }).startsWith('%PDF')); const bad = clone(ws); bad.checkList[2].actual += 1; let b = false; try { assertExportable(bad); } catch (e) { b = true; } ok(b); });
+for (const [name, m] of Object.entries({
+  petite: { chest: 80, waist: 64, hip: 88, neck: 31, shoulderWidth: 35, backLength: 37, shirtLength: 60, sleeveLength: 54, bicep: 24, wrist: 13 },
+  large: { chest: 120, waist: 104, hip: 126, neck: 40, shoulderWidth: 45, backLength: 43, shirtLength: 72, sleeveLength: 60, bicep: 38, wrist: 17, underbust: 100 },
+  pear: { chest: 88, waist: 70, hip: 112, neck: 33, shoulderWidth: 38, backLength: 40, shirtLength: 68, sleeveLength: 58, bicep: 27, wrist: 15 },
+  straight: { chest: 94, waist: 90, hip: 96, neck: 35, shoulderWidth: 40, backLength: 41, shirtLength: 66, sleeveLength: 59, bicep: 29, wrist: 15.5 },
+})) t(`women's shirt: ${name} body drafts cleanly`, () => { const x = draftWomensShirt(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 1.5 }).cut), p.id); }); });
 
 console.log('Geometry: seam-allowance loop removal');
 t('removeLoops removes a small bow-tie loop and keeps a clean polygon', () => {

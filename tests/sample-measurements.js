@@ -20,3 +20,9 @@ export const COAT_SAMPLE = {
   chest: 100, waist: 86, hip: 102, neck: 38, shoulderWidth: 46, backWidth: 38, frontChestWidth: 36,
   armholeDepth: 24, shoulderSlope: 5, backLength: 44, coatLength: 105, sleeveLength: 64, bicep: 33, elbow: 27, wrist: 17,
 };
+
+export const WOMENS_SHIRT_SAMPLE = {
+  chest: 92, waist: 74, hip: 98, neck: 34, shoulderWidth: 39, backWidth: 35, frontChestWidth: 33,
+  armholeDepth: 21, shoulderSlope: 4.5, backLength: 40, shirtLength: 66, sleeveLength: 58, bicep: 28, elbow: 25, wrist: 15,
+  underbust: 76, bustDepth: 25, bustSpan: 18,
+};
