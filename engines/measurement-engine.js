@@ -32,7 +32,7 @@ export const MEASUREMENTS = {
   knee: ['Knee circumference', 'lower', 25, 60, 'Around the knee, leg straight.'],
   calf: ['Calf circumference', 'lower', 25, 60, 'Around the fullest part of the calf.'],
   ankle: ['Ankle circumference', 'lower', 18, 40, 'Around the ankle bone.'],
-  trouserLength: ['Trouser length', 'lower', 50, 130, 'From the waist down the outside of the leg to the desired hem.'],
+  trouserLength: ['Trouser length (waist to hem)', 'lower', 35, 130, 'From the waist down the outside of the leg to the desired hem.'],
   inseam: ['Inseam', 'lower', 20, 95, 'From the crotch down the inside of the leg to the hem.'],
   outseam: ['Outseam', 'lower', 50, 130, 'From the waist down the outside of the leg to the ankle bone.'],
   crotchDepth: ['Crotch depth', 'lower', 20, 40, 'Sitting on a hard chair: from the waist at the side down to the chair seat.'],
@@ -93,12 +93,37 @@ export const GARMENTS = {
     defaults: { sa: 1.0, hemSa: 1.5 },
   },
   'traditional': { name: 'Traditional garments', category: 'upper', available: false, phase: 6, req: [], opt: [] },
-  'mens-trousers': { name: "Men's trousers", category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'mens-trousers': {
+    name: "Men's trousers", category: 'lower', available: true, phase: 7,
+    req: ['waist', 'hip', 'crotchDepth', 'trouserLength'],
+    opt: ['thigh', 'knee', 'ankle', 'kneeLength'],
+    defaults: { sa: 1.5, hemSa: 4.0 },
+  },
   'womens-trousers': { name: "Women's trousers", category: 'lower', available: false, phase: 7, req: [], opt: [] },
-  'straight-trousers': { name: 'Straight-leg trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
-  'slim-trousers': { name: 'Slim-fit trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
-  'wide-trousers': { name: 'Wide-leg trousers', category: 'lower', available: false, phase: 7, req: [], opt: [] },
-  'shorts': { name: 'Shorts', category: 'lower', available: false, phase: 7, req: [], opt: [] },
+  'straight-trousers': {
+    name: "Straight-leg trousers", category: 'lower', available: true, phase: 7,
+    req: ['waist', 'hip', 'crotchDepth', 'trouserLength'],
+    opt: ['thigh', 'knee', 'ankle', 'kneeLength'],
+    defaults: { sa: 1.5, hemSa: 4.0 },
+  },
+  'slim-trousers': {
+    name: "Slim-fit trousers", category: 'lower', available: true, phase: 7,
+    req: ['waist', 'hip', 'crotchDepth', 'trouserLength'],
+    opt: ['thigh', 'knee', 'ankle', 'kneeLength'],
+    defaults: { sa: 1.5, hemSa: 4.0 },
+  },
+  'wide-trousers': {
+    name: "Wide-leg trousers", category: 'lower', available: true, phase: 7,
+    req: ['waist', 'hip', 'crotchDepth', 'trouserLength'],
+    opt: ['thigh', 'knee', 'ankle', 'kneeLength'],
+    defaults: { sa: 1.5, hemSa: 4.0 },
+  },
+  'shorts': {
+    name: "Shorts", category: 'lower', available: true, phase: 7,
+    req: ['waist', 'hip', 'crotchDepth', 'trouserLength'],
+    opt: ['thigh', 'knee', 'ankle', 'kneeLength'],
+    defaults: { sa: 1.5, hemSa: 3.0 },
+  },
 };
 
 // Total garment ease in cm (added to the body measurement). `custom` starts from `regular`.
@@ -129,6 +154,14 @@ export const WOMENS_JACKET_PRESETS = {
   relaxed: { chest: 18, waist: 22, hip: 18, armholeDepth: 3.3, shoulder: 1.1, bicep: 13, cuff: 6.5, neck: 2.5, capEase: 4.0 },
   loose:   { chest: 24, waist: 28, hip: 24, armholeDepth: 4.3, shoulder: 1.4, bicep: 16, cuff: 7.5, neck: 3.0, capEase: 4.5 },
 };
+// Trouser ease: total ease in cm added to the body measurement. `crotch` is extra rise (sitting ease).
+export const TROUSER_PRESETS = {
+  slim:    { waist: 2, hip: 6,  thigh: 8,  knee: 4, crotch: 0.5 },
+  regular: { waist: 2, hip: 10, thigh: 12, knee: 6, crotch: 1.0 },
+  relaxed: { waist: 4, hip: 14, thigh: 16, knee: 8, crotch: 1.5 },
+  loose:   { waist: 6, hip: 20, thigh: 22, knee: 12, crotch: 2.0 },
+};
+export const LOWER_GARMENTS = ['mens-trousers', 'straight-trousers', 'slim-trousers', 'wide-trousers', 'shorts'];
 // Coat ease: worn over a jacket, so more than JACKET_PRESETS. Total ease in cm added to the body measurement.
 export const COAT_PRESETS = {
   slim:    { chest: 16, waist: 20, hip: 16, armholeDepth: 3.5, shoulder: 1.0, bicep: 14, cuff: 6.5, neck: 3.0, capEase: 3.5 },
@@ -245,6 +278,18 @@ export function validate(garmentId, raw) {
     if (m.sleeveLength < 35 + m.shoulderWidth * 0.2) warnings.push('Sleeve length looks short for this shoulder width.');
     if (m.sleeveLength > 75) warnings.push('Sleeve length is unusually long — check the value.');
   }
+  if (LOWER_GARMENTS.includes(garmentId)) {
+    const isShorts = garmentId === 'shorts';
+    if (m.hip < m.waist - 25) err('hip', 'Hip is far smaller than the waist — check both values.');
+    if (m.waist < m.hip * 0.55) err('waist', 'Waist is far smaller than the hip — check both values.');
+    if (m.trouserLength < m.crotchDepth + (isShorts ? 8 : 45)) err('trouserLength', isShorts ? 'Shorts length must be at least 8 cm longer than the crotch depth.' : 'Trouser length must be at least 45 cm longer than the crotch depth (inseam too short for trousers).');
+    if (m.crotchDepth > m.hip * 0.40) warnings.push('Crotch depth is very large for this hip — check the value.');
+    if (has('thigh') && m.thigh > m.hip * 0.75) err('thigh', 'Thigh is too large compared with the hip.');
+    if (has('thigh') && m.thigh < m.hip * 0.40) err('thigh', 'Thigh is too small compared with the hip.');
+    if (has('knee') && has('thigh') && m.knee >= m.thigh) err('knee', 'Knee must be smaller than the thigh.');
+    if (has('ankle') && has('knee') && m.ankle > m.knee) err('ankle', 'Ankle cannot be larger than the knee.');
+    if (has('kneeLength') && !isShorts && !(m.kneeLength > m.crotchDepth + 8 && m.kneeLength < m.trouserLength - 8)) err('kneeLength', 'Knee position must be between the crotch level and the hem (at least 8 cm from each).');
+  }
   if (garmentId === 'mens-coat') {
     if (m.shoulderWidth < m.neck / 2.2 + 12) err('shoulderWidth', 'Shoulder width is too small for this neck size.');
     if (m.neck > m.chest / 2) err('neck', 'Neck circumference is more than half the chest — check both values.');
@@ -299,6 +344,12 @@ export function withDefaults(garmentId, raw) {
     set('underbust', m.chest - 14, 'bust − 14 (about a B cup)');
     set('bustDepth', m.armholeDepth + 3.5, 'armhole depth + 3.5');
     set('bustSpan', m.chest * 0.2, 'bust × 0.20');
+  }
+  if (LOWER_GARMENTS.includes(garmentId)) {
+    set('thigh', m.hip * 0.60, 'hip × 0.60');
+    set('knee', m.thigh * 0.66, 'thigh × 0.66');
+    set('ankle', m.knee * 0.62, 'knee × 0.62');
+    set('kneeLength', m.crotchDepth + (m.trouserLength - m.crotchDepth) / 2 - 4, 'crotch depth + half the inseam − 4');
   }
   return { m, assumed };
 }

@@ -9,10 +9,10 @@
 // common tailoring practice but are NOT yet validated against sample garments. Make a toile before cutting good cloth.
 // Shared seams (centre back, back-side, side seam) are built ONCE and reused by both neighbouring pieces.
 
-import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, add, sub, mul, unit } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES, COAT_PRESETS } from './measurement-engine.js';
-import { draftTwoPieceSleeve } from './sleeve-pattern-engine.js';
-import { armholeCurve, solveNeck, smoothVertical, tAtLength, tAtX } from './common-drafting.js';
+import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, add, sub, mul, unit } from './geometry.js?v=0.5.0';
+import { validate, withDefaults, resolveEase, FIT_NAMES, COAT_PRESETS } from './measurement-engine.js?v=0.5.0';
+import { draftTwoPieceSleeve } from './sleeve-pattern-engine.js?v=0.5.0';
+import { armholeCurve, solveNeck, smoothVertical, tAtLength, tAtX } from './common-drafting.js?v=0.5.0';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

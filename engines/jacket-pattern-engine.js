@@ -9,10 +9,10 @@
 // Seam sharing: every shared seam (centre back, back-side, side seam) is built ONCE and reused by both
 // neighbouring pieces, so seam lengths match exactly by construction.
 
-import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, tForY, add, sub, mul, unit } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES, JACKET_PRESETS, WOMENS_JACKET_PRESETS } from './measurement-engine.js';
-import { draftTwoPieceSleeve } from './sleeve-pattern-engine.js';
-import { armholeCurve, solveNeck, smoothVertical, tAtLength, tAtX } from './common-drafting.js';
+import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, tForY, add, sub, mul, unit } from './geometry.js?v=0.5.0';
+import { validate, withDefaults, resolveEase, FIT_NAMES, JACKET_PRESETS, WOMENS_JACKET_PRESETS } from './measurement-engine.js?v=0.5.0';
+import { draftTwoPieceSleeve } from './sleeve-pattern-engine.js?v=0.5.0';
+import { armholeCurve, solveNeck, smoothVertical, tAtLength, tAtX } from './common-drafting.js?v=0.5.0';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

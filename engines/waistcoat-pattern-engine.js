@@ -7,9 +7,9 @@
 // DRAFT STATUS: constants (shoulder cut-in 2 cm, V depth, armhole shape, hem point drop) follow common
 // tailoring practice but are NOT yet validated against sample garments. Make a toile first.
 
-import { P, L, C, dist, pathLength, reverseSegs, arcSegs } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES, WAISTCOAT_PRESETS } from './measurement-engine.js';
-import { armholeCurve, solveNeck, smoothVertical } from './common-drafting.js';
+import { P, L, C, dist, pathLength, reverseSegs, arcSegs } from './geometry.js?v=0.5.0';
+import { validate, withDefaults, resolveEase, FIT_NAMES, WAISTCOAT_PRESETS } from './measurement-engine.js?v=0.5.0';
+import { armholeCurve, solveNeck, smoothVertical } from './common-drafting.js?v=0.5.0';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

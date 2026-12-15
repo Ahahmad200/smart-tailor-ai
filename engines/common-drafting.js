@@ -1,7 +1,7 @@
 // common-drafting.js — building blocks shared by several garment engines.
 // Frame: cm, x to the right from centre back/front, y DOWN from the horizontal through the side-neck point (HPS).
 
-import { P, C, cubicAt, pathLength, bisect, splitCubic } from './geometry.js';
+import { P, C, cubicAt, pathLength, bisect, splitCubic } from './geometry.js?v=0.5.0';
 
 export function minX(seg, n = 160) {
   let m = Infinity;

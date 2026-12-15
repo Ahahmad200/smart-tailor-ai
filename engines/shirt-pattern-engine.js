@@ -3,10 +3,10 @@
 // DRAFT STATUS: formulas follow common proportional shirt drafting practice but have NOT yet been validated
 // against sample garments. Do not treat as production-ready until tests/VALIDATION.md is signed off.
 
-import { P, L, C, pathLength, splitCubic, tForY, reverseSegs, bisect, dist, arcSegs, polar, cubicAt } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES } from './measurement-engine.js';
-import { draftSleeve } from './sleeve-pattern-engine.js';
-import { armholeCurve } from './common-drafting.js';
+import { P, L, C, pathLength, splitCubic, tForY, reverseSegs, bisect, dist, arcSegs, polar, cubicAt } from './geometry.js?v=0.5.0';
+import { validate, withDefaults, resolveEase, FIT_NAMES } from './measurement-engine.js?v=0.5.0';
+import { draftSleeve } from './sleeve-pattern-engine.js?v=0.5.0';
+import { armholeCurve } from './common-drafting.js?v=0.5.0';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 

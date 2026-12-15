@@ -3,7 +3,7 @@
 // A piece is closed outline made of edges. Each edge is a list of line/cubic segments and carries
 // a seam-allowance kind: 'seam' | 'hem' | 'fold' (cut on fold, no allowance) | 'edge' (finished edge, no allowance).
 
-import { P, dist, pathSample, pathLength, pointAtLength, bbox, offsetPolygon, polylineLength, reverseSegs, removeLoops } from './geometry.js';
+import { P, dist, pathSample, pathLength, pointAtLength, bbox, offsetPolygon, polylineLength, reverseSegs, removeLoops } from './geometry.js?v=0.5.0';
 
 export function allowanceFor(kind, opts) {
   if (kind === 'seam') return opts.sa;

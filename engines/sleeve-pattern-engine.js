@@ -1,8 +1,8 @@
 // sleeve-pattern-engine.js — one-piece set-in sleeve, drafted so the sleeve-cap length equals
 // the measured armhole length plus the fit's cap ease (solved numerically, not assumed).
 
-import { P, L, C, pathLength, bisect, pointAtLength, splitCubic, reverseSegs, cubicAt } from './geometry.js';
-import { tAtX } from './common-drafting.js';
+import { P, L, C, pathLength, bisect, pointAtLength, splitCubic, reverseSegs, cubicAt } from './geometry.js?v=0.5.0';
+import { tAtX } from './common-drafting.js?v=0.5.0';
 
 function capSegs(b, CH) {
   const F = P(-b, CH), T = P(0, 0), B = P(b, CH);

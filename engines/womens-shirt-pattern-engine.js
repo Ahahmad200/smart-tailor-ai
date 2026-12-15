@@ -6,10 +6,10 @@
 // DRAFT STATUS: constants (dart sizing 0.45 x (bust − underbust − 8), dart 5 cm below the armhole line, tip 3 cm short of
 // the bust point, shaping split) follow common practice but are NOT yet validated on real garments. Make a toile first.
 
-import { P, L, C, pathLength, splitCubic, tForY, reverseSegs, bisect, dist, arcSegs, polar, cubicAt, add, sub, mul, unit } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES, WOMENS_SHIRT_PRESETS } from './measurement-engine.js';
-import { draftSleeve } from './sleeve-pattern-engine.js';
-import { armholeCurve, smoothVertical } from './common-drafting.js';
+import { P, L, C, pathLength, splitCubic, tForY, reverseSegs, bisect, dist, arcSegs, polar, cubicAt, add, sub, mul, unit } from './geometry.js?v=0.5.0';
+import { validate, withDefaults, resolveEase, FIT_NAMES, WOMENS_SHIRT_PRESETS } from './measurement-engine.js?v=0.5.0';
+import { draftSleeve } from './sleeve-pattern-engine.js?v=0.5.0';
+import { armholeCurve, smoothVertical } from './common-drafting.js?v=0.5.0';
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
