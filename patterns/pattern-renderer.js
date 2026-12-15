@@ -1,6 +1,6 @@
 // pattern-renderer.js — lays pieces out on a sheet and renders scenes to SVG (1 unit = 1 cm).
 
-import { buildPieceScene, boundsOf, COLORS } from './pattern-annotations.js';
+import { buildPieceScene, boundsOf, COLORS } from './pattern-annotations.js?v=0.5.0';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const f = (n) => (Math.round(n * 1000) / 1000).toString();

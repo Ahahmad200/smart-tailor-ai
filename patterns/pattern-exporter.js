@@ -2,7 +2,7 @@
 // actual-size tiled printing on A4/A3, large-format single page, and per-piece export.
 // Patterns are NEVER scaled to fit: 1 drawing unit = 1 cm = 28.3465 PDF points.
 
-import { layoutScene, pieceSceneStandalone, sceneToSVG } from './pattern-renderer.js';
+import { layoutScene, pieceSceneStandalone, sceneToSVG } from './pattern-renderer.js?v=0.5.0';
 
 const PT = 72 / 2.54; // points per cm
 export const PAPER = { a4: [21.0, 29.7], a3: [29.7, 42.0] };

@@ -2,8 +2,8 @@
 // Primitives: {k:'poly',pts:[[x,y]..],closed,stroke,w,dash,fill} | {k:'text',x,y,s,size,anchor,rot,fill,bold} | {k:'circle',x,y,r,stroke,fill,w}
 // The SAME primitives feed both the SVG and the PDF writer, so the two always agree.
 
-import { P, add, sub, mul, unit, signedArea, pathLength, pointAtLength, bbox } from '../engines/geometry.js';
-import { outline, resolveNotch, edgeByName, allowanceFor } from '../engines/piece.js';
+import { P, add, sub, mul, unit, signedArea, pathLength, pointAtLength, bbox } from '../engines/geometry.js?v=0.5.0';
+import { outline, resolveNotch, edgeByName, allowanceFor } from '../engines/piece.js?v=0.5.0';
 
 export const COLORS = { cut: '#111827', stitch: '#2563eb', dim: '#047857', mark: '#6b7280', fold: '#b45309', text: '#111827', warn: '#b91c1c' };
 
