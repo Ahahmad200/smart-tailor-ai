@@ -2,12 +2,12 @@
 
 Digital tailoring and garment pattern drafting. Enter a customer's body measurements, choose a garment and fit, and get a mathematically drafted, actual-size pattern with seam allowances, notches, grainlines, darts/pleats, fold marks, button positions and cutting instructions. Runs entirely in the browser as a static site (GitHub Pages compatible). No server needed.
 
-> **Status: foundations (phases 1–4, 8–11) plus phase 5 (jackets, waistcoat, coat) and phase 6 part 1 (women's shirt) are built.**
-> **Garment engines available:** men's shirt, men's suit jacket, men's blazer, men's waistcoat, men's coat, women's shirt.
+> **Status: foundations (phases 1–4, 8–11) plus phase 5 (jackets, waistcoat, coat) and phase 6 parts 1–2 (women's shirt, women's blazer, women's suit jacket) are built.**
+> **Garment engines available:** men's shirt, men's suit jacket, men's blazer, men's waistcoat, men's coat, women's shirt, women's blazer, women's suit jacket.
 > Everything else is listed in the UI but disabled ("coming in phase N") — it is deliberately not faked.
 > Formulas are **DRAFT**: internally verified by tests, **not yet validated against sample garments**. Make a toile before cutting good fabric. See `tests/VALIDATION.md`.
 >
-> **Honest note on blazer vs suit jacket:** they share one tailored-jacket drafting block (`jacket-pattern-engine.js`). They differ only in styling parameters — blazer: patch pockets, 8 cm lapel, rounder front cutaway; suit jacket: flap pockets + chest welt, 8.5 cm lapel. The waistcoat has its own block (`waistcoat-pattern-engine.js`: cut-in shoulder, deep armhole, V neck, pointed hem, shaped CB, front darts, welt pockets). The women's shirt is its own block (`womens-shirt-pattern-engine.js`: bust dart sized from bust − underbust, waist dart, shaped side seams, bust point and span). The coat has its own block too (`coat-pattern-engine.js`: roomy coat ease, hem sweep, big lapel/collar, 2–4 buttons, flap pockets, wide facing and a centre-back vent drafted as two back pieces).
+> **Honest note on blazer vs suit jacket:** they share one tailored-jacket drafting block (`jacket-pattern-engine.js`). They differ only in styling parameters — blazer: patch pockets, 8 cm lapel, rounder front cutaway; suit jacket: flap pockets + chest welt, 8.5 cm lapel. The waistcoat has its own block (`waistcoat-pattern-engine.js`: cut-in shoulder, deep armhole, V neck, pointed hem, shaped CB, front darts, welt pockets). The women's shirt is its own block (`womens-shirt-pattern-engine.js`: bust dart sized from bust − underbust, waist dart, shaped side seams, bust point and span). The women's blazer reuses the tailored-jacket block (`jacket-pattern-engine.js`, `draftWomensBlazer`) with lighter women's ease, a bust point, a side-seam bust dart sized from bust − underbust, a waist dart centred under the bust, a 7.5 cm lapel, patch pockets and wrap closure reversed (buttonholes on the left). The women's suit jacket is the same women's block with flap pockets and an 8 cm lapel. The coat has its own block too (`coat-pattern-engine.js`: roomy coat ease, hem sweep, big lapel/collar, 2–4 buttons, flap pockets, wide facing and a centre-back vent drafted as two back pieces).
 >
 > **Not drafted yet for jackets:** centre-back vent, lining, back neck facing, pocket bags, welt/besom pieces.
 
@@ -24,7 +24,7 @@ python3 -m http.server 8000      # or: npx serve .
 ```bash
 node tests/run-tests.mjs         # Node 18+; no dependencies
 ```
-244 checks cover, for the shirts, both jackets, the waistcoat AND the coat: every drafting identity (chest/waist/hip = body + ease, neckline, shoulder, side-seam lengths, sleeve cap = armhole + ease, collar lengths, shared back-side seam, facing = front edges…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, robustness across small/large/athletic/stout bodies, geometry sanity (closed outlines, no self-intersection, seam-allowance loop removal), and export (scale, PDF size, export blocking when a check fails).
+277 checks cover, for the shirts, both jackets, the waistcoat AND the coat: every drafting identity (chest/waist/hip = body + ease, neckline, shoulder, side-seam lengths, sleeve cap = armhole + ease, collar lengths, shared back-side seam, facing = front edges…), that **every measurement changes the pattern**, fit presets, validation of missing/impossible measurements, robustness across small/large/athletic/stout bodies, geometry sanity (closed outlines, no self-intersection, seam-allowance loop removal), and export (scale, PDF size, export blocking when a check fails).
 
 ## Project structure
 ```

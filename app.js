@@ -1,11 +1,11 @@
 // app.js — SMART TAILOR AI: routing, dashboard, customers, creation form, pattern workspace.
 // Drafting maths lives in /engines, drawing in /patterns. This file only wires UI to them.
 
-import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, COAT_PRESETS, WOMENS_SHIRT_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
+import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, WOMENS_JACKET_PRESETS, COAT_PRESETS, WOMENS_SHIRT_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
 import { draftMensShirt } from './engines/shirt-pattern-engine.js';
 import { draftWomensShirt } from './engines/womens-shirt-pattern-engine.js';
-import { draftMensBlazer } from './engines/blazer-pattern-engine.js';
-import { draftMensSuitJacket } from './engines/jacket-pattern-engine.js';
+import { draftMensBlazer, draftWomensBlazer } from './engines/blazer-pattern-engine.js';
+import { draftMensSuitJacket, draftWomensSuitJacket } from './engines/jacket-pattern-engine.js';
 import { draftMensCoat } from './engines/coat-pattern-engine.js';
 import { draftMensWaistcoat } from './engines/waistcoat-pattern-engine.js';
 import { layoutScene, pieceSceneStandalone, sceneToSVG } from './patterns/pattern-renderer.js';
@@ -13,7 +13,7 @@ import { exportSVG, exportPieceSVG, exportPDF, download, printSVG } from './patt
 import { customers, projects, storageWorks } from './storage.js';
 import { diagramSVG } from './assets/measurement-diagrams.js';
 
-const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat, 'mens-coat': draftMensCoat, 'womens-shirt': draftWomensShirt };   // add new garment engines here
+const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat, 'mens-coat': draftMensCoat, 'womens-shirt': draftWomensShirt, 'womens-blazer': draftWomensBlazer, 'womens-suit-jacket': draftWomensSuitJacket };   // add new garment engines here
 
 // Garment-specific controls shown in the form and the workspace. `def` is the engine default (used when blank).
 const GARMENT_FIELDS = {
@@ -21,16 +21,18 @@ const GARMENT_FIELDS = {
   'mens-blazer': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8 }, { k: 'chestPocket', type: 'check', label: 'Chest patch pocket' }] },
   'mens-suit-jacket': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8.5 }, { k: 'chestPocket', type: 'check', label: 'Chest welt pocket' }] },
   'womens-shirt': { lengthLabel: 'Shirt length', extra: [{ k: 'pleat', label: 'Back box pleat (cm each side, 0 = none)', step: 0.5, def: 0 }, { k: 'bustDart', type: 'check', label: 'Bust dart' }, { k: 'waistDart', type: 'check', label: 'Waist dart' }, { k: 'pocket', type: 'check', label: 'Breast pocket' }] },
+  'womens-suit-jacket': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8 }, { k: 'bustDart', type: 'check', label: 'Bust dart' }, { k: 'waistDart', type: 'check', label: 'Waist dart' }, { k: 'chestPocket', type: 'check', label: 'Chest welt pocket' }] },
+  'womens-blazer': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 7.5 }, { k: 'bustDart', type: 'check', label: 'Bust dart' }, { k: 'waistDart', type: 'check', label: 'Waist dart' }, { k: 'chestPocket', type: 'check', label: 'Chest patch pocket' }] },
   'mens-coat': { lengthLabel: 'Coat length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 9.5 }, { k: 'buttons', label: 'Buttons (2–4)', step: 1, def: 3 }, { k: 'vent', type: 'check', label: 'Centre-back vent' }] },
   'waistcoat': { lengthLabel: 'Waistcoat length', noSleeve: true, ease: ['chest', 'waist', 'hip', 'shoulder', 'neck'], extra: [{ k: 'buttons', label: 'Buttons (4–7)', step: 1, def: 5 }, { k: 'pocket', type: 'check', label: 'Lower welt pockets' }] },
 };
-const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-coat' ? COAT_PRESETS : g === 'womens-shirt' ? WOMENS_SHIRT_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
+const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-coat' ? COAT_PRESETS : g === 'womens-shirt' ? WOMENS_SHIRT_PRESETS : g === 'womens-blazer' || g === 'womens-suit-jacket' ? WOMENS_JACKET_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
 function extraFieldsHTML(d, idp) {
   return (GARMENT_FIELDS[d.garment]?.extra || []).map((f) => f.type === 'check'
     ? `<label class="row" style="align-self:end"><input type="checkbox" data-c="${f.k}" id="${idp}-${f.k}" ${d[f.k] ? 'checked' : ''}> ${f.label}</label>`
     : `<div class="field" data-field="${f.k}"><label for="${idp}-${f.k}">${f.label}</label><input id="${idp}-${f.k}" data-o="${f.k}" type="number" step="${f.step}" value="${esc(d[f.k] === '' || d[f.k] == null ? f.def : d[f.k])}"><span class="msg" data-msg="${f.k}"></span></div>`).join('');
 }
-function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = GARMENT_FIELDS[d.garment]?.extra?.find((f) => f.k === 'pleat')?.def ?? 3; d.buttons = ''; d.pocket = d.garment !== 'womens-shirt'; d.bustDart = true; d.waistDart = true; }
+function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = GARMENT_FIELDS[d.garment]?.extra?.find((f) => f.k === 'pleat')?.def ?? 3; d.buttons = ''; d.pocket = d.garment !== 'womens-shirt'; d.chestPocket = !String(d.garment).startsWith('womens-'); d.bustDart = true; d.waistDart = true; }
 const PX_PER_CM = 96 / 2.54;                           // CSS pixel density (approximate on-screen actual size)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
