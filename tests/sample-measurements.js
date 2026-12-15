@@ -26,3 +26,9 @@ export const WOMENS_SHIRT_SAMPLE = {
   armholeDepth: 21, shoulderSlope: 4.5, backLength: 40, shirtLength: 66, sleeveLength: 58, bicep: 28, elbow: 25, wrist: 15,
   underbust: 76, bustDepth: 25, bustSpan: 18,
 };
+
+export const WOMENS_BLAZER_SAMPLE = {
+  chest: 92, waist: 74, hip: 98, neck: 34, shoulderWidth: 39, backWidth: 35, frontChestWidth: 33,
+  armholeDepth: 21, shoulderSlope: 4.5, backLength: 40, jacketLength: 68, sleeveLength: 58, bicep: 28, elbow: 25, wrist: 15,
+  underbust: 76, bustDepth: 25, bustSpan: 18,
+};
