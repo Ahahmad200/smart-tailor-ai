@@ -6,3 +6,5 @@ import { draftMensJacket } from './jacket-pattern-engine.js';
 
 export const draftMensBlazer = (raw, options = {}) =>
   draftMensJacket(raw, { pocketStyle: 'patch', lapelWidth: 8.0, cutaway: 11.0, ...options }, 'mens-blazer');
+
+export { draftWomensBlazer, draftWomensSuitJacket } from './jacket-pattern-engine.js';

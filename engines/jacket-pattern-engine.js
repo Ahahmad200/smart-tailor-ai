@@ -9,8 +9,8 @@
 // Seam sharing: every shared seam (centre back, back-side, side seam) is built ONCE and reused by both
 // neighbouring pieces, so seam lengths match exactly by construction.
 
-import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, add, sub, mul, unit } from './geometry.js';
-import { validate, withDefaults, resolveEase, FIT_NAMES, JACKET_PRESETS } from './measurement-engine.js';
+import { P, L, C, dist, pathLength, splitCubic, reverseSegs, arcSegs, cubicAt, tForY, add, sub, mul, unit } from './geometry.js';
+import { validate, withDefaults, resolveEase, FIT_NAMES, JACKET_PRESETS, WOMENS_JACKET_PRESETS } from './measurement-engine.js';
 import { draftTwoPieceSleeve } from './sleeve-pattern-engine.js';
 import { armholeCurve, solveNeck, smoothVertical, tAtLength, tAtX } from './common-drafting.js';
 
@@ -21,8 +21,11 @@ export const JACKET_DEFAULT_OPTIONS = {
   fit: 'regular', ease: {}, sa: 1.0, hemSa: 3.5,
   sleeveWidthAdjust: 0, lengthAdjust: 0, sleeveLengthAdjust: 0,
   lapelWidth: 8.5, buttonStand: 2.0, cutaway: 9.0, collarHeight: 6.5,
-  pocketStyle: 'flap', chestPocket: true,
+  pocketStyle: 'flap', chestPocket: true, bustDart: true, waistDart: true,
 };
+
+// translate a list of segments rigidly (keeps their length exactly)
+const shiftSegs = (segs, v) => segs.map((g) => (g.t === 'L' ? L(add(g.a, v), add(g.b, v)) : C(add(g.a, v), add(g.c1, v), add(g.c2, v), add(g.b, v))));
 
 const roundedRect = (w, h, rBottom, topKind = 'seam') => {
   const r = rBottom;
@@ -41,7 +44,8 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
   if (!v.ok) return { ok: false, errors: v.errors, warnings: v.warnings };
   const o = { ...JACKET_DEFAULT_OPTIONS, ...options, ease: { ...(options.ease || {}) } };
   const { m, assumed } = withDefaults(garmentId, raw);
-  const E = resolveEase(o.fit, o.ease, JACKET_PRESETS);
+  const W = garmentId.startsWith('womens-');          // women's block: bust point, bust dart, waist dart under the bust
+  const E = resolveEase(o.fit, o.ease, W ? WOMENS_JACKET_PRESETS : JACKET_PRESETS);
   const warnings = [...v.warnings];
   const errors = [];
 
@@ -77,7 +81,7 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
   const Hc = Qb + Qf, Hw = (m.waist + E.waist) / 2, Hh = (m.hip + E.hip) / 2;
   const Ssup = Hc - Hw;                             // waist suppression to distribute
   const cbdev = clamp(0.2 * Ssup, 0, 2.5);
-  let fd = clamp(0.28 * Ssup, 0, 4.5); if (fd < 0.5) fd = 0;
+  let fd = W && !o.waistDart ? 0 : clamp((W ? 0.3 : 0.28) * Ssup, 0, W ? 5 : 4.5); if (fd < 0.5) fd = 0;
   const dssw = -(Ssup - cbdev - fd) / 2;            // side-seam shift at waist (applied to back AND front)
   const cbh = cbdev * 0.6;
   const dssh = (Hh - Hc + cbh) / 2;
@@ -173,8 +177,37 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
   const y1 = yHem - 11, xhc = -e + o.cutaway;
   const frontEdge = [L(B, P(-e, y1)), C(P(-e, y1), P(-e, y1 + (yHem - y1) * 0.55), P(xhc - (xhc + e) * 0.45, yHem), P(xhc, yHem))];
 
-  const xd = Qf * 0.58, apexY = yAD + 4, tipY = yW + 8;
+  // women's block: bust point from the centre front; the waist dart is centred under it
+  const Ap = W ? P(Math.min(m.bustSpan / 2, Qf - 4), m.bustDepth) : null;
+  const xd = W ? Ap.x : Qf * 0.58, apexY = W ? Ap.y + 4 : yAD + 4, tipY = W ? Math.max(yW + 8, Ap.y + 14) : yW + 8;
   const dartMarks = fd > 0 ? [{ pts: [P(xd, apexY), P(xd - fd / 2, yW), P(xd, tipY), P(xd + fd / 2, yW), P(xd, apexY)], label: `dart ${r1(fd)}`, style: 'solid' }] : [];
+  // bust dart in the side seam (women's), same construction as the women's shirt
+  const Dcup = W ? m.chest - m.underbust : 0;
+  const dIn = W && o.bustDart ? clamp((Dcup - 8) * 0.45, 0, 7) : 0;
+  const hasDart = dIn >= 0.3;
+  let ssUp = null, ssRest = null, ssLow = null, U = null, Lp = null, Tt = null, vy = 0, sideEdges, Hs;
+  if (hasDart) {
+    const tU = tForY(SSf[0], yAD + 5);
+    [ssUp, ssRest] = splitCubic(SSf[0], tU);
+    U = ssUp.b;
+    const RU = dist(Ap, U);
+    if (RU < 8) warnings.push('Bust point is very close to the side seam — check bust span and chest.');
+    const axis = unit(sub(Ap, U)), vd = P(axis.y, -axis.x), vv = vd.y >= 0 ? vd : P(-vd.x, -vd.y);
+    const vec = mul(vv, dIn);
+    Lp = add(U, vec); Tt = add(add(U, mul(vec, 0.5)), mul(axis, Math.max(2, RU - 3.0))); vy = vec.y;
+    ssLow = shiftSegs([ssRest, ...SSf.slice(1)], vec);               // lower side seam moved rigidly: same length as the closed seam
+    sideEdges = [
+      { name: 'side-seam', kind: 'seam', segs: reverseSegs(ssLow) },
+      { name: 'dart-lower', kind: 'seam', sa: 0, segs: [L(Lp, Tt)] },
+      { name: 'dart-upper', kind: 'seam', sa: 0, segs: [L(Tt, U)] },
+      { name: 'side-seam-upper', kind: 'seam', segs: reverseSegs([ssUp]) },
+    ];
+    Hs = ssLow[ssLow.length - 1].b;
+  } else {
+    sideEdges = [{ name: 'side-seam', kind: 'seam', segs: reverseSegs(SSf) }];
+    Hs = SSf[SSf.length - 1].b;
+  }
+  const bustMarks = W ? [{ a: P(Ap.x - 0.8, Ap.y), b: P(Ap.x + 0.8, Ap.y), label: '', style: 'solid' }, { a: P(Ap.x, Ap.y - 0.8), b: P(Ap.x, Ap.y + 0.8), label: 'bust point', style: 'solid' }] : [];
   const pcx = Qf * 0.62, pw = 16.5, yp = yW + 8.5;
   const patch = o.pocketStyle === 'patch';
   const pocketMarks = patch
@@ -193,15 +226,17 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
       { name: 'lapel-top', kind: 'seam', segs: [L(N, Tp)] },
       { name: 'lapel-edge', kind: 'seam', segs: [lapelEdge] },
       { name: 'front-edge', kind: 'seam', segs: frontEdge },
-      { name: 'hem', kind: 'hem', segs: [L(P(xhc, yHem), P(Qf + dsshem, yHem))] },
-      { name: 'side-seam', kind: 'seam', segs: reverseSegs(SSf) },
+      { name: 'hem', kind: 'hem', segs: [L(P(xhc, yHem), Hs)] },
+      ...sideEdges,
       { name: 'armhole', kind: 'seam', segs: reverseSegs([armFront]) },
       { name: 'shoulder', kind: 'seam', segs: [L(tipF, HPS)] },
     ],
     grain: { a: P(Qf * 0.5, yAD + 8), b: P(Qf * 0.5, yHem - 8) },
     notches: [
       { edge: 'shoulder', at: Lsh * 0.5, count: 1 },
-      { edge: 'side-seam', at: pathLength(SSf) * 0.55, count: 1, label: 'waist' },
+      hasDart
+        ? { edge: 'side-seam', at: pathLength(SSf.slice(1)), count: 1, label: 'waist' }   // edge runs hem → dart, so the waist is this far from the hem
+        : { edge: 'side-seam', at: pathLength(SSf) * 0.55, count: 1, label: 'waist' },
       { edge: 'armhole', at: AHf * 0.5, count: 1, label: 'F' },
       { edge: 'front-edge', at: yTop - yTop + 1.0, count: 1, label: 'break' },
     ],
@@ -211,7 +246,7 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
       { a: P(0, yAD), b: P(Qf, yAD), label: 'chest line', style: 'dash' },
       { a: P(0, yW), b: P(Qf + dssw, yW), label: 'waist', style: 'dash' },
       { a: P(0, yH), b: P(Qf + dssh, yH), label: 'hip', style: 'dash' },
-      ...dartMarks, ...pocketMarks, ...chestMarks,
+      ...dartMarks, ...bustMarks, ...pocketMarks, ...chestMarks,
     ],
     buttons: [{ p: P(0, yTop), r: 1.0 }, { p: P(0, yBtn2), r: 1.0 }],
     buttonholes: [{ p: P(-0.9, yTop), len: 2.6, vertical: false }, { p: P(-0.9, yBtn2), len: 2.6, vertical: false }],
@@ -221,7 +256,8 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
       { a: P(Qf + dsshem, yHem), b: P(Qf, yAD), label: `Side seam ${r1(pathLength(SSf))}`, off: 3 },
       { a: P(-e, yTop), b: P(-e, yHem), label: `Front edge to hem ${r1(yHem - yTop)}`, off: 3 },
     ],
-    notes: [`Lapel ${o.lapelWidth} cm wide. Buttonholes on the RIGHT front (wearer's right); buttons on the LEFT. Dart intake ${r1(fd)} cm. Mark both pocket positions before cutting out.`],
+    notes: [`Lapel ${o.lapelWidth} cm wide. ${W ? "Women's wrap: buttonholes on the LEFT front (wearer's left); buttons on the RIGHT." : "Buttonholes on the RIGHT front (wearer's right); buttons on the LEFT."} Waist dart intake ${r1(fd)} cm${W ? ` under the bust point` : ''}. Mark both pocket positions before cutting out.`,
+      ...(W ? [hasDart ? `Bust dart: intake ${r1(dIn)} cm in the side seam, pointing at the bust point (stops 3 cm short). The side seam below the dart is ${r1(vy)} cm lower than the back — the dart takes it up.` : 'No bust dart (small bust − underbust difference, or switched off).'] : [])],
   });
 
   // ===== FRONT FACING =====
@@ -314,7 +350,8 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
     chestGarment: (SSb[0].a.x - CB[0].b.x) + SSf[0].a.x, chestExpected: Cg / 2,
     waistGarment: (SSb[0].b.x - CB[1].b.x) + SSf[0].b.x - fd, waistExpected: Hw,
     hipGarment: (SSb[1].b.x - CB[2].b.x) + SSf[1].b.x, hipExpected: Hh,
-    sideSeamBack: pathLength(SSb), sideSeamFront: pathLength(SSf),
+    sideSeamBack: pathLength(SSb), sideSeamFront: hasDart ? pathLength([ssUp]) + pathLength(ssLow) : pathLength(SSf),
+    dartIntake: hasDart ? dist(U, Lp) : 0, dartLegDiff: hasDart ? Math.abs(dist(U, Tt) - dist(Lp, Tt)) : 0, dIn, vy,
     neckHalfActual: pathLength([backNeck]) + pathLength([frontNeck]), neckHalfTarget: T,
     collarNeck: pathLength(lowerArc), collarNeckTarget: Ln,
     shoulderBack: Lsh, shoulderFront: dist(HPS, tipF),
@@ -326,7 +363,8 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
     { label: 'Chest: pattern width = body + ease', actual: checks.chestGarment, expected: checks.chestExpected },
     { label: 'Waist: back + side + front − dart = body + ease', actual: checks.waistGarment, expected: checks.waistExpected },
     { label: 'Hip: pattern width = body + ease', actual: checks.hipGarment, expected: checks.hipExpected },
-    { label: 'Side seam: back panel = front', actual: checks.sideSeamBack, expected: checks.sideSeamFront },
+    { label: hasDart ? 'Side seam: back panel = front (upper + below the bust dart)' : 'Side seam: back panel = front', actual: checks.sideSeamBack, expected: checks.sideSeamFront, ...(hasDart ? { tol: 0.2 } : {}) },
+    ...(hasDart ? [{ label: 'Bust dart: both legs equal length', actual: checks.dartLegDiff, expected: 0, tol: 0.01 }, { label: 'Bust dart: opening = dart intake', actual: checks.dartIntake, expected: dIn, tol: 0.01 }] : []),
     { label: 'Neckline = (neck + ease) / 2', actual: checks.neckHalfActual, expected: checks.neckHalfTarget },
     { label: 'Collar neck seam = back neck + front neck', actual: checks.collarNeck, expected: checks.collarNeckTarget },
     { label: 'Front & back shoulder seams equal', actual: checks.shoulderFront, expected: checks.shoulderBack },
@@ -335,9 +373,10 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
   ];
 
   const summary = [
-    ['Garment', garmentId === 'mens-blazer' ? "Men's blazer" : "Men's suit jacket"], ['Fit', FIT_NAMES[o.fit] || o.fit],
+    ['Garment', { 'mens-blazer': "Men's blazer", 'womens-blazer': "Women's blazer", 'womens-suit-jacket': "Women's suit jacket" }[garmentId] || "Men's suit jacket"], ['Fit', FIT_NAMES[o.fit] || o.fit],
     ['Chest', `${m.chest} (+${E.chest} ease) → garment ${r1(Cg)}`],
     ['Waist', `${m.waist} (+${E.waist}) ; Hip ${m.hip} (+${E.hip})`],
+    ...(W ? [['Bust dart', hasDart ? `${r1(dIn)} cm intake (bust − underbust ${r1(Dcup)}); bust point ${r1(m.bustDepth)} down, ${r1(m.bustSpan)} span` : 'none']] : []),
     ['Neck', `${m.neck} (+${E.neck}) ; neck width ${r1(NW)}`],
     ['Shoulder', `${m.shoulderWidth} (+${E.shoulder}/side) ; slope ${m.shoulderSlope}`],
     ['Armhole', `depth ${m.armholeDepth} (+${E.armholeDepth}) ; length ${r1(AHb + AHf)}`],
@@ -352,3 +391,12 @@ export function draftMensJacket(raw, options = {}, garmentId = 'mens-suit-jacket
 
 export const draftMensSuitJacket = (raw, options = {}) =>
   draftMensJacket(raw, { pocketStyle: 'flap', lapelWidth: 8.5, cutaway: 8.0, ...options }, 'mens-suit-jacket');
+
+// Women's blazer: same tailored block, women's ease, bust point + bust dart + waist dart under the bust,
+// narrower lapel, patch pockets, no chest pocket by default.
+export const draftWomensBlazer = (raw, options = {}) =>
+  draftMensJacket(raw, { pocketStyle: 'patch', lapelWidth: 7.5, cutaway: 10.0, chestPocket: false, ...options }, 'womens-blazer');
+
+// Women's suit jacket: women's blazer block with flap pockets and a slightly wider lapel.
+export const draftWomensSuitJacket = (raw, options = {}) =>
+  draftMensJacket(raw, { pocketStyle: 'flap', lapelWidth: 8.0, cutaway: 8.5, chestPocket: false, ...options }, 'womens-suit-jacket');

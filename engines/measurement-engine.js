@@ -61,14 +61,24 @@ export const GARMENTS = {
     opt: ['backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'elbow'],
     defaults: { sa: 1.0, hemSa: 3.5 },
   },
-  'womens-blazer': { name: "Women's blazer", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'womens-blazer': {
+    name: "Women's blazer", category: 'upper', available: true, phase: 6,
+    req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'jacketLength', 'sleeveLength', 'bicep', 'wrist'],
+    opt: ['underbust', 'bustDepth', 'bustSpan', 'backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'elbow'],
+    defaults: { sa: 1.0, hemSa: 3.5 },
+  },
   'mens-suit-jacket': {
     name: "Men's suit jacket", category: 'upper', available: true, phase: 5,
     req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'jacketLength', 'sleeveLength', 'bicep', 'wrist'],
     opt: ['backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'elbow'],
     defaults: { sa: 1.0, hemSa: 3.5 },
   },
-  'womens-suit-jacket': { name: "Women's suit jacket", category: 'upper', available: false, phase: 6, req: [], opt: [] },
+  'womens-suit-jacket': {
+    name: "Women's suit jacket", category: 'upper', available: true, phase: 6,
+    req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'jacketLength', 'sleeveLength', 'bicep', 'wrist'],
+    opt: ['underbust', 'bustDepth', 'bustSpan', 'backWidth', 'frontChestWidth', 'armholeDepth', 'shoulderSlope', 'elbow'],
+    defaults: { sa: 1.0, hemSa: 3.5 },
+  },
   'mens-coat': {
     name: "Men's coat", category: 'upper', available: true, phase: 5,
     req: ['chest', 'waist', 'hip', 'neck', 'shoulderWidth', 'backLength', 'coatLength', 'sleeveLength', 'bicep', 'wrist'],
@@ -111,6 +121,13 @@ export const WOMENS_SHIRT_PRESETS = {
   regular: { chest: 10, waist: 14, hip: 10, armholeDepth: 1.5, shoulder: 0.3, bicep: 7,  cuff: 3.5, neck: 1.5, capEase: 2.5 },
   relaxed: { chest: 16, waist: 20, hip: 16, armholeDepth: 2.5, shoulder: 0.8, bicep: 10, cuff: 4.5, neck: 2.0, capEase: 3.0 },
   loose:   { chest: 22, waist: 26, hip: 22, armholeDepth: 3.5, shoulder: 1.2, bicep: 14, cuff: 5.5, neck: 2.5, capEase: 3.5 },
+};
+// Women's jacket ease: worn over a blouse, less than the men's jacket. Total ease in cm added to the body measurement.
+export const WOMENS_JACKET_PRESETS = {
+  slim:    { chest: 8,  waist: 10, hip: 8,  armholeDepth: 1.8, shoulder: 0.5, bicep: 8,  cuff: 4.5, neck: 1.5, capEase: 3.0 },
+  regular: { chest: 12, waist: 16, hip: 12, armholeDepth: 2.3, shoulder: 0.8, bicep: 10, cuff: 5.5, neck: 2.0, capEase: 3.5 },
+  relaxed: { chest: 18, waist: 22, hip: 18, armholeDepth: 3.3, shoulder: 1.1, bicep: 13, cuff: 6.5, neck: 2.5, capEase: 4.0 },
+  loose:   { chest: 24, waist: 28, hip: 24, armholeDepth: 4.3, shoulder: 1.4, bicep: 16, cuff: 7.5, neck: 3.0, capEase: 4.5 },
 };
 // Coat ease: worn over a jacket, so more than JACKET_PRESETS. Total ease in cm added to the body measurement.
 export const COAT_PRESETS = {
@@ -202,7 +219,11 @@ export function validate(garmentId, raw) {
     if (m.sleeveLength < 35 + m.shoulderWidth * 0.2) warnings.push('Sleeve length looks short for this shoulder width.');
     if (m.sleeveLength > 75) warnings.push('Sleeve length is unusually long — check the value.');
   }
-  if (garmentId === 'womens-shirt') {
+  if (garmentId === 'womens-blazer' || garmentId === 'womens-suit-jacket') {
+    if (m.jacketLength < m.backLength + 15) err('jacketLength', 'Jacket length must be at least 15 cm longer than the back length (nape to waist) so the jacket covers the hip.');
+    if (m.jacketLength > m.backLength + 45) warnings.push('Jacket length is very long compared with the back length — check the value.');
+  }
+  if (garmentId === 'womens-shirt' || garmentId === 'womens-blazer' || garmentId === 'womens-suit-jacket') {
     if (m.shoulderWidth < m.neck / 2.2 + 10) err('shoulderWidth', 'Shoulder width is too small for this neck size.');
     if (m.neck > m.chest / 2) err('neck', 'Neck circumference is more than half the bust — check both values.');
     if (m.bicep > m.chest * 0.55) err('bicep', 'Bicep is too large compared with the bust.');
@@ -210,7 +231,7 @@ export function validate(garmentId, raw) {
     if (has('elbow') && !(m.elbow < m.bicep + 0.01 && m.elbow > m.wrist)) err('elbow', 'Elbow must be between wrist and bicep.');
     if (m.waist > m.chest + 30) err('waist', 'Waist is far larger than the bust — check both values.');
     if (m.hip < m.waist - 25) err('hip', 'Hip is far smaller than the waist — check both values.');
-    if (m.shirtLength < m.backLength + 12) err('shirtLength', 'Shirt length must be at least 12 cm longer than the back length (nape to waist) so the shirt covers the hip.');
+    if (garmentId === 'womens-shirt' && m.shirtLength < m.backLength + 12) err('shirtLength', 'Shirt length must be at least 12 cm longer than the back length (nape to waist) so the shirt covers the hip.');
     if (m.backLength < 33 || m.backLength > 50) warnings.push('Back length (nape to waist) is unusual for an adult — check the value.');
     if (has('underbust') && m.underbust >= m.chest) err('underbust', 'Underbust must be smaller than the bust.');
     if (has('underbust') && m.chest - m.underbust > 30) err('underbust', 'Bust is more than 30 cm larger than the underbust — check both values.');
@@ -270,7 +291,7 @@ export function withDefaults(garmentId, raw) {
     set('backWidth', Math.min(m.shoulderWidth - 4, m.chest * 0.36 + 2), 'shoulder width − 4 (max chest × 0.36 + 2)');
     set('frontChestWidth', m.backWidth - 2, 'back width − 2');
   }
-  if (garmentId === 'womens-shirt') {
+  if (garmentId === 'womens-shirt' || garmentId === 'womens-blazer' || garmentId === 'womens-suit-jacket') {
     set('armholeDepth', m.chest / 6 + 6.5, 'bust ÷ 6 + 6.5');
     set('shoulderSlope', 4.5, 'standard female shoulder drop 4.5 cm');
     set('backWidth', Math.min(m.shoulderWidth - 3.5, m.chest * 0.36 + 1), 'shoulder width − 3.5 (max bust × 0.36 + 1)');
