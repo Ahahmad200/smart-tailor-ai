@@ -2,7 +2,7 @@
 
 Digital tailoring and garment pattern drafting. Enter a customer's body measurements, choose a garment and fit, and get a mathematically drafted, actual-size pattern with seam allowances, notches, grainlines, darts/pleats, fold marks, button positions and cutting instructions. Runs entirely in the browser as a static site (GitHub Pages compatible). No server needed.
 
-> **Status: foundations (phases 1–4, 8–11) plus phase 5 (jackets, waistcoat, coat) and phase 6 parts 1–2 (women's shirt, women's blazer, women's suit jacket) are built.**
+> **Status: foundations (phases 1–4, 8–11) plus phase 5 (jackets, waistcoat, coat) and phase 6 parts 1–2 (women's shirt, women's blazer, women's suit jacket) and phase 7 part 1 (men's, straight, slim, wide trousers and shorts) are built.**
 > **Garment engines available:** men's shirt, men's suit jacket, men's blazer, men's waistcoat, men's coat, women's shirt, women's blazer, women's suit jacket.
 > Everything else is listed in the UI but disabled ("coming in phase N") — it is deliberately not faked.
 > Formulas are **DRAFT**: internally verified by tests, **not yet validated against sample garments**. Make a toile before cutting good fabric. See `tests/VALIDATION.md`.
@@ -68,8 +68,12 @@ Then on GitHub: **Settings → Pages → Build and deployment → Source: Deploy
 Customers and projects are stored in the browser's `localStorage` on that device only. For multi-device accounts, replace the functions in `storage.js` with Supabase calls (optional; the rest of the app does not change).
 
 ## Roadmap (per the brief)
-Phase 5 (rest) jacket vent + lining, coat lining · Phase 6 (rest) women's blazer, suit jacket, coat, traditional garments · 6 women's garments (bust darts etc.) · 7 trousers & shorts · 12 full validation against real garments · optional Supabase sync.
+Phase 5 (rest) jacket vent + lining, coat lining · Phase 6 (rest) women's coat, traditional garments · 7 (rest) women's trousers · 12 full validation against real garments · optional Supabase sync.
 
 ## Before you push to GitHub
+
+1. Pick a new version number and stamp it everywhere: `node scripts/bump-version.mjs 0.5.1` (it adds `?v=0.5.1` to every import, `index.html` and `package.json`, so a browser can never mix old and new cached files).
+2. Run `npm test`.
+
 
 Run `npm test` (or `node tests/check-integrity.mjs`). It fails loudly if any `.js` file is empty, an import points at a missing file or name, or a garment is marked available without an engine. An empty file on GitHub is what blanks the whole site.

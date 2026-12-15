@@ -1,19 +1,20 @@
 // app.js — SMART TAILOR AI: routing, dashboard, customers, creation form, pattern workspace.
 // Drafting maths lives in /engines, drawing in /patterns. This file only wires UI to them.
 
-import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, WOMENS_JACKET_PRESETS, COAT_PRESETS, WOMENS_SHIRT_PRESETS, WAISTCOAT_PRESETS, validate, cleanMeasurements } from './engines/measurement-engine.js';
-import { draftMensShirt } from './engines/shirt-pattern-engine.js';
-import { draftWomensShirt } from './engines/womens-shirt-pattern-engine.js';
-import { draftMensBlazer, draftWomensBlazer } from './engines/blazer-pattern-engine.js';
-import { draftMensSuitJacket, draftWomensSuitJacket } from './engines/jacket-pattern-engine.js';
-import { draftMensCoat } from './engines/coat-pattern-engine.js';
-import { draftMensWaistcoat } from './engines/waistcoat-pattern-engine.js';
-import { layoutScene, pieceSceneStandalone, sceneToSVG } from './patterns/pattern-renderer.js';
-import { exportSVG, exportPieceSVG, exportPDF, download, printSVG } from './patterns/pattern-exporter.js';
-import { customers, projects, storageWorks } from './storage.js';
-import { diagramSVG } from './assets/measurement-diagrams.js';
+import { MEASUREMENTS, GARMENTS, FIT_NAMES, FIT_PRESETS, JACKET_PRESETS, WOMENS_JACKET_PRESETS, COAT_PRESETS, WOMENS_SHIRT_PRESETS, WAISTCOAT_PRESETS, TROUSER_PRESETS, LOWER_GARMENTS, validate, cleanMeasurements } from './engines/measurement-engine.js?v=0.5.0';
+import { draftMensShirt } from './engines/shirt-pattern-engine.js?v=0.5.0';
+import { draftWomensShirt } from './engines/womens-shirt-pattern-engine.js?v=0.5.0';
+import { draftMensBlazer, draftWomensBlazer } from './engines/blazer-pattern-engine.js?v=0.5.0';
+import { draftMensSuitJacket, draftWomensSuitJacket } from './engines/jacket-pattern-engine.js?v=0.5.0';
+import { draftMensCoat } from './engines/coat-pattern-engine.js?v=0.5.0';
+import { draftMensTrousers, draftStraightTrousers, draftSlimTrousers, draftWideTrousers, draftShorts } from './engines/trouser-pattern-engine.js?v=0.5.0';
+import { draftMensWaistcoat } from './engines/waistcoat-pattern-engine.js?v=0.5.0';
+import { layoutScene, pieceSceneStandalone, sceneToSVG } from './patterns/pattern-renderer.js?v=0.5.0';
+import { exportSVG, exportPieceSVG, exportPDF, download, printSVG } from './patterns/pattern-exporter.js?v=0.5.0';
+import { customers, projects, storageWorks } from './storage.js?v=0.5.0';
+import { diagramSVG } from './assets/measurement-diagrams.js?v=0.5.0';
 
-const ENGINES = { 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat, 'mens-coat': draftMensCoat, 'womens-shirt': draftWomensShirt, 'womens-blazer': draftWomensBlazer, 'womens-suit-jacket': draftWomensSuitJacket };   // add new garment engines here
+const ENGINES = { 'mens-trousers': draftMensTrousers, 'straight-trousers': draftStraightTrousers, 'slim-trousers': draftSlimTrousers, 'wide-trousers': draftWideTrousers, 'shorts': draftShorts, 'mens-shirt': draftMensShirt, 'mens-blazer': draftMensBlazer, 'mens-suit-jacket': draftMensSuitJacket, 'waistcoat': draftMensWaistcoat, 'mens-coat': draftMensCoat, 'womens-shirt': draftWomensShirt, 'womens-blazer': draftWomensBlazer, 'womens-suit-jacket': draftWomensSuitJacket };   // add new garment engines here
 
 // Garment-specific controls shown in the form and the workspace. `def` is the engine default (used when blank).
 const GARMENT_FIELDS = {
@@ -24,15 +25,20 @@ const GARMENT_FIELDS = {
   'womens-suit-jacket': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 8 }, { k: 'bustDart', type: 'check', label: 'Bust dart' }, { k: 'waistDart', type: 'check', label: 'Waist dart' }, { k: 'chestPocket', type: 'check', label: 'Chest welt pocket' }] },
   'womens-blazer': { lengthLabel: 'Jacket length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 7.5 }, { k: 'bustDart', type: 'check', label: 'Bust dart' }, { k: 'waistDart', type: 'check', label: 'Waist dart' }, { k: 'chestPocket', type: 'check', label: 'Chest patch pocket' }] },
   'mens-coat': { lengthLabel: 'Coat length', extra: [{ k: 'lapelWidth', label: 'Lapel width (cm)', step: 0.5, def: 9.5 }, { k: 'buttons', label: 'Buttons (2–4)', step: 1, def: 3 }, { k: 'vent', type: 'check', label: 'Centre-back vent' }] },
+  'mens-trousers': { lengthLabel: 'Trouser length', noSleeve: true, ease: ['waist', 'hip', 'thigh', 'knee', 'crotch'], extra: [{ k: 'sidePocket', type: 'check', label: 'Side pockets' }, { k: 'backPocket', type: 'check', label: 'Back welt pocket' }] },
+  'straight-trousers': { lengthLabel: 'Trouser length', noSleeve: true, ease: ['waist', 'hip', 'thigh', 'knee', 'crotch'], extra: [{ k: 'sidePocket', type: 'check', label: 'Side pockets' }, { k: 'backPocket', type: 'check', label: 'Back welt pocket' }] },
+  'slim-trousers': { lengthLabel: 'Trouser length', noSleeve: true, ease: ['waist', 'hip', 'thigh', 'knee', 'crotch'], extra: [{ k: 'sidePocket', type: 'check', label: 'Side pockets' }, { k: 'backPocket', type: 'check', label: 'Back welt pocket' }] },
+  'wide-trousers': { lengthLabel: 'Trouser length', noSleeve: true, ease: ['waist', 'hip', 'thigh', 'knee', 'crotch'], extra: [{ k: 'sidePocket', type: 'check', label: 'Side pockets' }, { k: 'backPocket', type: 'check', label: 'Back welt pocket' }] },
+  'shorts': { lengthLabel: 'Shorts length', noSleeve: true, ease: ['waist', 'hip', 'thigh', 'knee', 'crotch'], extra: [{ k: 'sidePocket', type: 'check', label: 'Side pockets' }, { k: 'backPocket', type: 'check', label: 'Back welt pocket' }] },
   'waistcoat': { lengthLabel: 'Waistcoat length', noSleeve: true, ease: ['chest', 'waist', 'hip', 'shoulder', 'neck'], extra: [{ k: 'buttons', label: 'Buttons (4–7)', step: 1, def: 5 }, { k: 'pocket', type: 'check', label: 'Lower welt pockets' }] },
 };
-const presetsFor = (g) => (g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-coat' ? COAT_PRESETS : g === 'womens-shirt' ? WOMENS_SHIRT_PRESETS : g === 'womens-blazer' || g === 'womens-suit-jacket' ? WOMENS_JACKET_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
+const presetsFor = (g) => (LOWER_GARMENTS.includes(g) ? TROUSER_PRESETS : g === 'waistcoat' ? WAISTCOAT_PRESETS : g === 'mens-coat' ? COAT_PRESETS : g === 'womens-shirt' ? WOMENS_SHIRT_PRESETS : g === 'womens-blazer' || g === 'womens-suit-jacket' ? WOMENS_JACKET_PRESETS : g === 'mens-blazer' || g === 'mens-suit-jacket' ? JACKET_PRESETS : FIT_PRESETS);
 function extraFieldsHTML(d, idp) {
   return (GARMENT_FIELDS[d.garment]?.extra || []).map((f) => f.type === 'check'
     ? `<label class="row" style="align-self:end"><input type="checkbox" data-c="${f.k}" id="${idp}-${f.k}" ${d[f.k] ? 'checked' : ''}> ${f.label}</label>`
     : `<div class="field" data-field="${f.k}"><label for="${idp}-${f.k}">${f.label}</label><input id="${idp}-${f.k}" data-o="${f.k}" type="number" step="${f.step}" value="${esc(d[f.k] === '' || d[f.k] == null ? f.def : d[f.k])}"><span class="msg" data-msg="${f.k}"></span></div>`).join('');
 }
-function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = GARMENT_FIELDS[d.garment]?.extra?.find((f) => f.k === 'pleat')?.def ?? 3; d.buttons = ''; d.pocket = d.garment !== 'womens-shirt'; d.chestPocket = !String(d.garment).startsWith('womens-'); d.bustDart = true; d.waistDart = true; }
+function applyGarmentDefaults(d) { const gd = GARMENTS[d.garment]?.defaults; if (gd) { d.sa = gd.sa; d.hemSa = gd.hemSa; } d.lapelWidth = ''; d.pleat = GARMENT_FIELDS[d.garment]?.extra?.find((f) => f.k === 'pleat')?.def ?? 3; d.buttons = ''; d.pocket = d.garment !== 'womens-shirt'; d.chestPocket = !String(d.garment).startsWith('womens-'); d.bustDart = true; d.waistDart = true; d.sidePocket = true; d.backPocket = true; }
 const PX_PER_CM = 96 / 2.54;                           // CSS pixel density (approximate on-screen actual size)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -41,7 +47,7 @@ const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinit
 const slug = (s) => String(s || 'pattern').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pattern';
 const view = $('#view');
 
-const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true, vent: true, bustDart: true, waistDart: true, buttons: '' });
+const blankDraft = () => ({ id: null, customerId: '', customerName: '', garment: 'mens-shirt', fit: 'regular', m: {}, ease: {}, sa: 1, hemSa: 1.5, sleeveWidthAdjust: '', lengthAdjust: '', sleeveLengthAdjust: '', pleat: 3, pocket: true, lapelWidth: '', chestPocket: true, vent: true, bustDart: true, waistDart: true, sidePocket: true, backPocket: true, buttons: '' });
 const state = { draft: blankDraft(), result: null, selected: 'all', tab: 'adjust', view: { x: 0, y: 0, w: 100 }, scene: null };
 
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3200); }
@@ -51,7 +57,7 @@ function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined,
 function engineOptions(d) {
   const ease = {};
   for (const [k, v] of Object.entries(d.ease || {})) if (num(v) !== null) ease[k] = num(v);
-  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? (d.garment === 'womens-shirt' ? 0 : 3), pocket: !!d.pocket, chestPocket: !!d.chestPocket, vent: d.vent !== false, bustDart: d.bustDart !== false, waistDart: d.waistDart !== false, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}), ...(num(d.buttons) !== null ? { buttons: num(d.buttons) } : {}) };
+  return { fit: d.fit, ease, sa: num(d.sa) ?? 1, hemSa: num(d.hemSa) ?? 1.5, sleeveWidthAdjust: num(d.sleeveWidthAdjust) || 0, lengthAdjust: num(d.lengthAdjust) || 0, sleeveLengthAdjust: num(d.sleeveLengthAdjust) || 0, pleat: num(d.pleat) ?? (d.garment === 'womens-shirt' ? 0 : 3), pocket: !!d.pocket, chestPocket: !!d.chestPocket, vent: d.vent !== false, bustDart: d.bustDart !== false, sidePocket: d.sidePocket !== false, backPocket: d.backPocket !== false, waistDart: d.waistDart !== false, ...(num(d.lapelWidth) !== null ? { lapelWidth: num(d.lapelWidth) } : {}), ...(num(d.buttons) !== null ? { buttons: num(d.buttons) } : {}) };
 }
 function optionErrors(d) {
   const e = [];
@@ -196,7 +202,7 @@ function garmentOptions(sel) {
 }
 function easeFields(d, prefix = 'e') {
   const PR = presetsFor(d.garment), P = PR[d.fit] || PR.regular;
-  const defs = [['chest', 'Chest ease'], ['waist', 'Waist ease'], ['hip', 'Hip ease'], ['shoulder', 'Shoulder ease (per side)'], ['bicep', 'Sleeve (bicep) ease'], ['cuff', 'Cuff ease'], ['neck', 'Neck ease']].filter(([k]) => !GARMENT_FIELDS[d.garment]?.ease || GARMENT_FIELDS[d.garment].ease.includes(k));
+  const defs = [['chest', 'Chest ease'], ['waist', 'Waist ease'], ['hip', 'Hip ease'], ['shoulder', 'Shoulder ease (per side)'], ['bicep', 'Sleeve (bicep) ease'], ['cuff', 'Cuff ease'], ['neck', 'Neck ease'], ['thigh', 'Thigh ease'], ['knee', 'Knee ease'], ['crotch', 'Rise (sitting) ease']].filter(([k]) => (GARMENT_FIELDS[d.garment]?.ease ? GARMENT_FIELDS[d.garment].ease.includes(k) : !['thigh', 'knee', 'crotch'].includes(k)));
   return defs.map(([k, l]) => `<div class="field" data-field="ease-${k}"><label for="${prefix}-${k}">${l} (cm)</label><input id="${prefix}-${k}" data-e="${k}" type="number" step="0.5" min="0" max="40" value="${esc(d.ease?.[k] ?? '')}" placeholder="${P[k]} (${esc(FIT_NAMES[d.fit] || '')})"><span class="msg" data-msg="ease-${k}"></span></div>`).join('');
 }
 function renderCreate() {
