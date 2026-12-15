@@ -7,7 +7,9 @@ import { validate, resolveEase, FIT_PRESETS } from '../engines/measurement-engin
 import { isClosed, outline } from '../engines/piece.js';
 import { selfIntersects, signedArea, pathLength, bbox, removeLoops, P } from '../engines/geometry.js';
 import { exportSVG, exportPDF, assertExportable } from '../patterns/pattern-exporter.js';
-import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE, COAT_SAMPLE, WOMENS_SHIRT_SAMPLE, WOMENS_BLAZER_SAMPLE } from './sample-measurements.js';
+import { SHIRT_SAMPLE, JACKET_SAMPLE, WAISTCOAT_SAMPLE, COAT_SAMPLE, WOMENS_SHIRT_SAMPLE, WOMENS_BLAZER_SAMPLE, TROUSER_SAMPLE } from './sample-measurements.js';
+import { draftTrousers, draftMensTrousers, draftStraightTrousers, draftSlimTrousers, draftWideTrousers, draftShorts } from '../engines/trouser-pattern-engine.js';
+import { TROUSER_PRESETS } from '../engines/measurement-engine.js';
 import { draftMensWaistcoat } from '../engines/waistcoat-pattern-engine.js';
 import { WAISTCOAT_PRESETS, COAT_PRESETS } from '../engines/measurement-engine.js';
 import { draftMensCoat } from '../engines/coat-pattern-engine.js';
@@ -73,7 +75,7 @@ t('impossible: wrist larger than bicep', () => { const m = clone(SHIRT_SAMPLE); 
 t('impossible: shirt length shorter than back length', () => { const m = clone(SHIRT_SAMPLE); m.backLength = 60; m.shirtLength = 58; ok(!validate('mens-shirt', m).ok); });
 t('impossible: back width > shoulder width', () => { const m = clone(SHIRT_SAMPLE); m.backWidth = 50; ok(!validate('mens-shirt', m).ok); });
 t('draft refuses invalid input', () => { const m = clone(SHIRT_SAMPLE); m.chest = 10; const x = draftMensShirt(m); ok(!x.ok && x.errors.length); });
-t('unbuilt garment is refused (not faked)', () => { const v = validate('mens-trousers', {}); ok(!v.ok && /not built yet/.test(v.errors[0].message)); });
+t('unbuilt garment is refused (not faked)', () => { const v = validate('womens-trousers', {}); ok(!v.ok && /not built yet/.test(v.errors[0].message)); });
 t('optional measurements get documented defaults', () => { const m = clone(SHIRT_SAMPLE); delete m.backWidth; delete m.armholeDepth; const x = draftMensShirt(m); ok(x.ok); ok(x.assumed.some((a) => a.key === 'armholeDepth')); });
 
 console.log('Robustness across body sizes');
@@ -283,6 +285,51 @@ t("women's suit jacket: drafts, all checks pass, bust dart present", () => { ok(
 t("women's suit jacket: flap pockets (not patch), wider lapel than the blazer", () => { ok(wsj.pieces.some((p) => p.id === 'pocket-flap') && !wsj.pieces.some((p) => p.id === 'patch-pocket')); ok(wsj.options.lapelWidth > wb.options.lapelWidth); });
 t("women's suit jacket: all four fits and outlines are clean", () => ['slim', 'regular', 'relaxed', 'loose'].forEach((f) => { const x = draftWomensSuitJacket(WOMENS_BLAZER_SAMPLE, { fit: f }); ok(x.ok, f); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1, hemSa: 3.5 }).cut), p.id); }); }));
 t("women's suit jacket: exports", () => { ok(exportSVG(wsj).includes('data-piece="front"')); ok(exportPDF(wsj, { paper: 'a4' }).startsWith('%PDF')); });
+
+// =====================================================================================================
+// Trousers & shorts (one block, five leg styles)
+console.log('Trousers and shorts — sample set (waist 82, hip 98, 105 cm long)');
+const TE = TROUSER_PRESETS.regular;
+const tr = draftMensTrousers(TROUSER_SAMPLE);
+const SHORTS_SAMPLE = { ...TROUSER_SAMPLE, trouserLength: 52 };
+const trsig = (res) => res.pieces.map((p) => outline(p, { sa: 1.5, hemSa: 4 }).stitch.map((q) => q.x.toFixed(2) + ',' + q.y.toFixed(2)).join(';')).join('|');
+const trbase = trsig(tr);
+const ALL_LOWER = [['mens-trousers', draftMensTrousers, TROUSER_SAMPLE], ['straight-trousers', draftStraightTrousers, TROUSER_SAMPLE], ['slim-trousers', draftSlimTrousers, TROUSER_SAMPLE], ['wide-trousers', draftWideTrousers, TROUSER_SAMPLE], ['shorts', draftShorts, SHORTS_SAMPLE]];
+for (const [gid, fn, sample] of ALL_LOWER) {
+  const r = fn(sample);
+  t(`${gid}: drafts, every built-in check passes, outlines closed and clean`, () => {
+    ok(r.ok, JSON.stringify(r.errors));
+    r.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label));
+    r.pieces.forEach((p) => { ok(isClosed(p), p.id); const o = outline(p, { sa: 1.5, hemSa: 4 }); ok(!selfIntersects(o.stitch), p.id + ' stitch'); ok(!selfIntersects(o.cut), p.id + ' cut'); });
+  });
+}
+t('trousers: hip / waist / thigh / knee = body + ease', () => { eq(tr.checks.hipGarment, 98 + TE.hip, 0.01); eq(tr.checks.waistGarment, 82 + TE.waist, 0.01); eq(tr.checks.thighActual, 58 + TE.thigh, 0.1); eq(tr.checks.kneeGarment, 40 + TE.knee, 0.01); });
+t('trousers: hem widths differ by style (slim < tapered/straight < wide)', () => { const h = (fn) => fn(TROUSER_SAMPLE).checks.hemGarment; ok(h(draftSlimTrousers) < h(draftMensTrousers) + 1e-9 && h(draftMensTrousers) <= h(draftStraightTrousers) + 1e-9 && h(draftStraightTrousers) < h(draftWideTrousers)); });
+t('trousers: slim differs from straight, wide differs from straight (not relabelled copies)', () => { ok(trsig(draftSlimTrousers(TROUSER_SAMPLE)) !== trsig(draftStraightTrousers(TROUSER_SAMPLE))); ok(trsig(draftWideTrousers(TROUSER_SAMPLE)) !== trsig(draftStraightTrousers(TROUSER_SAMPLE))); });
+t('trousers: front and back are different shapes (back has larger fork, CB seam, raised waist)', () => { const f = tr.pieces.find((p) => p.id === 'front'), b = tr.pieces.find((p) => p.id === 'back'); ok(f.edges.some((e) => e.name === 'cf') && b.edges.some((e) => e.name === 'cb-seam')); ok(tr.checks.crotchBack > tr.checks.crotchFront); });
+t('trousers: has waistband and side pocket bag; options switch pockets off', () => { ok(tr.pieces.some((p) => p.id === 'waistband') && tr.pieces.some((p) => p.id === 'pocket-bag')); ok(!draftMensTrousers(TROUSER_SAMPLE, { sidePocket: false }).pieces.some((p) => p.id === 'pocket-bag')); });
+t('trousers: waistband length = waist + ease + 4 cm overlap', () => { const w = tr.pieces.find((p) => p.id === 'waistband'); const xs = outline(w, { sa: 0, hemSa: 0 }).stitch.map((q) => q.x); eq(Math.max(...xs) - Math.min(...xs), 82 + TE.waist + 4, 0.01); });
+t('trousers: waist darts appear when hip − waist is large, none when small', () => { ok(tr.checks.nF + tr.checks.nB > 0); const s = draftMensTrousers({ ...TROUSER_SAMPLE, waist: 108 }); ok(s.ok); eq(s.checks.nF + s.checks.nB, 0, 0); s.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); });
+for (const [k, d] of Object.entries({ waist: 6, hip: 6, crotchDepth: 2, trouserLength: 4, thigh: 4, knee: 2, ankle: -2, kneeLength: 3 }))
+  t(`trousers: changing ${k} changes the pattern`, () => { const m = clone(TROUSER_SAMPLE); m[k] += d; const x = draftMensTrousers(m); ok(x.ok, JSON.stringify(x.errors)); ok(trsig(x) !== trbase, k + ' has no effect'); });
+t('trousers: slim < regular < relaxed < loose hip', () => { const w = ['slim', 'regular', 'relaxed', 'loose'].map((f) => draftMensTrousers(TROUSER_SAMPLE, { fit: f }).checks.hipGarment); ok(w[0] < w[1] && w[1] < w[2] && w[2] < w[3], w.join()); });
+t('trousers: length adjustment lengthens the leg', () => eq(draftMensTrousers(TROUSER_SAMPLE, { lengthAdjust: 3 }).checks.yHem - tr.checks.yHem, 3, 1e-9));
+t('trousers: optional thigh/knee/ankle/knee-length are defaulted and listed as assumed', () => { const m = clone(TROUSER_SAMPLE); ['thigh', 'knee', 'ankle', 'kneeLength'].forEach((k) => delete m[k]); const x = draftMensTrousers(m); ok(x.ok, JSON.stringify(x.errors)); ['thigh', 'knee', 'ankle', 'kneeLength'].forEach((k) => ok(x.assumed.some((a) => a.key === k), k)); });
+t('trousers: validation rejects missing/inconsistent measurements', () => {
+  const m = clone(TROUSER_SAMPLE); delete m.crotchDepth; ok(!draftMensTrousers(m).ok);
+  ok(!draftMensTrousers({ ...TROUSER_SAMPLE, trouserLength: 60 }).ok);           // too short for trousers
+  ok(!draftMensTrousers({ ...TROUSER_SAMPLE, knee: 60 }).ok);                    // knee ≥ thigh
+  ok(!draftMensTrousers({ ...TROUSER_SAMPLE, kneeLength: 30 }).ok);              // knee above the crotch
+  ok(draftShorts({ ...TROUSER_SAMPLE, trouserLength: 45 }).ok);                  // same length is fine for shorts
+});
+t('shorts: no knee line, hem follows the thigh, hem allowance 3 cm', () => { const s = draftShorts(SHORTS_SAMPLE); ok(!s.pieces.find((p) => p.id === 'front').marks.some((mk) => mk.label === 'knee')); eq(s.checks.hemGarment, 58 + TE.thigh - 4, 0.01); eq(s.options.hemSa, 4, 0); });
+t('trousers: export works and is gated by its checks', () => { ok(exportSVG(tr).includes('data-piece="front"')); ok(exportPDF(tr, { paper: 'a4' }).startsWith('%PDF')); const bad = clone(tr); bad.checkList[0].actual += 1; let b = false; try { assertExportable(bad); } catch (e) { b = true; } ok(b); });
+for (const [name, m] of Object.entries({
+  small: { waist: 68, hip: 86, crotchDepth: 25, trouserLength: 96, thigh: 50, knee: 35, ankle: 21, kneeLength: 53 },
+  large: { waist: 118, hip: 124, crotchDepth: 33, trouserLength: 112, thigh: 74, knee: 48, ankle: 27, kneeLength: 63 },
+  athletic: { waist: 80, hip: 104, crotchDepth: 28, trouserLength: 108, thigh: 66, knee: 43, ankle: 25, kneeLength: 60 },
+  belly: { waist: 108, hip: 100, crotchDepth: 29, trouserLength: 106, thigh: 60, knee: 41, ankle: 24, kneeLength: 59 },
+})) t(`trousers: ${name} body drafts cleanly`, () => { const x = draftMensTrousers(m); ok(x.ok, JSON.stringify(x.errors)); x.checkList.forEach((c) => eq(c.actual, c.expected, c.tol ?? 0.05, c.label)); x.pieces.forEach((p) => { ok(isClosed(p), p.id); ok(!selfIntersects(outline(p, { sa: 1.5, hemSa: 4 }).cut), p.id); }); });
 
 console.log('Geometry: seam-allowance loop removal');
 t('removeLoops removes a small bow-tie loop and keeps a clean polygon', () => {

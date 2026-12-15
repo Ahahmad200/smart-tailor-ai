@@ -32,3 +32,7 @@ export const WOMENS_BLAZER_SAMPLE = {
   armholeDepth: 21, shoulderSlope: 4.5, backLength: 40, jacketLength: 68, sleeveLength: 58, bicep: 28, elbow: 25, wrist: 15,
   underbust: 76, bustDepth: 25, bustSpan: 18,
 };
+
+export const TROUSER_SAMPLE = {
+  waist: 82, hip: 98, crotchDepth: 28, trouserLength: 105, thigh: 58, knee: 40, ankle: 24, kneeLength: 58,
+};

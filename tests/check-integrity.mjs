@@ -27,7 +27,7 @@ for (const f of files) if (fs.readFileSync(f, 'utf8').trim() === '') problems.pu
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(/import\s*\{([^}]+)\}\s*from\s*'(\.[^']+)'/g)) {
-    const target = path.resolve(path.dirname(f), m[2]);
+    const target = path.resolve(path.dirname(f), m[2].replace(/\?.*$/, ''));
     if (!fs.existsSync(target)) { problems.push(`MISSING FILE: ${rel(f)} imports ${m[2]} but that file does not exist (check the name and folder).`); continue; }
     const tsrc = fs.readFileSync(target, 'utf8');
     for (const raw of m[1].split(',')) {
@@ -38,6 +38,20 @@ for (const f of files) {
     }
   }
 }
+
+// Version stamp: index.html, package.json and every import must carry the same ?v=. A mismatch lets a browser mix old and new files.
+try {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const pj = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+  const want = (html.match(/app\.js\?v=([\d.]+)/) || [])[1];
+  if (want !== pj) problems.push(`VERSION MISMATCH: index.html says ${want}, package.json says ${pj}. Run: node scripts/bump-version.mjs ${pj}`);
+  for (const f of files) {
+    if (/[\\/](tests|scripts)[\\/]/.test(f)) continue;
+    for (const m of fs.readFileSync(f, 'utf8').matchAll(/from\s*'(\.{1,2}\/[^']+?\.js)(\?v=([\d.]+))?'/g)) {
+      if (m[3] !== pj) problems.push(`VERSION MISMATCH: ${rel(f)} imports ${m[1]} with ?v=${m[3] || '(none)'} but the project is ${pj}. Run: node scripts/bump-version.mjs ${pj}`);
+    }
+  }
+} catch (e) { problems.push('Could not check version stamps: ' + e.message); }
 
 try {
   const me = fs.readFileSync(path.join(ROOT, 'engines/measurement-engine.js'), 'utf8');
